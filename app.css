@@ -1,0 +1,416 @@
+  /* Cairo (SIL OFL 1.1, see fonts/OFL-Cairo.txt) is self-hosted: no request ever goes to Google. */
+  @font-face{font-family:'Cairo';font-style:normal;font-weight:200 1000;font-display:swap;
+    src:url(fonts/cairo-arabic.woff2) format('woff2');
+    unicode-range:U+0600-06FF,U+0750-077F,U+0870-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC;}
+  @font-face{font-family:'Cairo';font-style:normal;font-weight:200 1000;font-display:swap;
+    src:url(fonts/cairo-latin.woff2) format('woff2');
+    unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+
+  :root{
+    --bg:#0a1020;
+    --panel:rgba(255,255,255,.07);
+    --line:rgba(255,255,255,.12);
+    --tx:#f1f4ff;
+    --mut:#aab4d6;
+    --c:#5b7cfa;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0;overscroll-behavior:none}
+  /* the swiped card slides sideways past the viewport edge; clip that so no scrollbars flash up mid-swipe */
+  html{overflow-x:hidden}
+  body{overflow-x:clip}
+  button,select,input,summary{font-family:inherit}
+  :focus-visible{outline:2px solid #fff;outline-offset:2px}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+  body{
+    font-family:'Cairo','Segoe UI','Noto Sans Arabic',system-ui,sans-serif;
+    color:var(--tx);
+    background:
+      radial-gradient(120% 70% at 50% 0%, #1b2750 0%, rgba(27,39,80,0) 60%),
+      radial-gradient(90% 60% at 50% 100%, #161b3d 0%, rgba(22,27,61,0) 70%),
+      var(--bg);
+    background-attachment:fixed;
+  }
+
+  /* ---------- layout (mobile first) ----------
+     The page fits the screen when it can; on very small screens, large system text or a short landscape
+     phone it keeps a minimum height and the page scrolls instead of clipping. */
+  .app{
+    height:100vh; height:100dvh; min-height:660px;
+    max-width:520px; margin:0 auto;
+    padding:max(10px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom));
+    display:grid;
+    grid-template-rows:auto minmax(0,1fr) auto;
+    grid-template-areas:"head" "stage" "lower";
+    gap:6px;
+  }
+  header{grid-area:head;min-width:0}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;margin-bottom:0}
+  .stage{grid-area:stage;min-height:0;display:flex}
+  .lower{grid-area:lower;min-width:0;display:flex;flex-direction:column;gap:8px}
+  #card{min-width:0}
+
+  @media (min-width:700px) and (orientation:landscape){
+    .app{
+      max-width:1020px; min-height:600px;
+      grid-template-columns:minmax(0,1fr) minmax(340px,440px);
+      grid-template-rows:auto minmax(0,1fr);
+      grid-template-areas:"head head" "stage lower";
+      column-gap:28px; align-content:stretch;
+    }
+    .lower{align-self:end}
+  }
+
+  /* ---------- header ---------- */
+  .titles{min-width:0}
+  h1{margin:0;min-width:0;font-size:22px;line-height:1.2;font-weight:800;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .daterow{display:flex;align-items:center;gap:6px;min-width:0;color:var(--mut)}
+  .date{font-size:14.5px;line-height:1.35;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  /* the date / city edit buttons live with the other icon buttons in the title row, so the text lines below stay clean */
+  .editbtn{position:relative}
+  /* city / calculation method / school line: sits under the date, split off by a thin rule */
+  .locrow{margin-top:3px;padding-top:3px;border-top:1px solid var(--line)}
+  .hijri{font-size:14px}
+  #gdate{color:var(--tx);font-weight:600}
+  /* Gregorian / Hijri on one line, split by a slash (a dot read as part of the date in Arabic) */
+  .hijri{margin-inline-start:-6px}  /* cancels the row gap so the slash gets equal space on both sides */
+  .hijri::before{content:"/";margin:0 6px;font-weight:600;opacity:.6;unicode-bidi:isolate;direction:ltr;display:inline-block}
+  .hijri[hidden]{display:none}
+  .editbtn input{
+    position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;
+    border:0;padding:0;margin:0;font-size:16px;
+  }
+  .editbtn input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+  .today{
+    flex:none;border:0;border-radius:10px;padding:0 9px;margin-block:-4px;cursor:pointer;
+    background:#fff;color:#0a1020;font:800 13px/1.6 'Cairo',system-ui,sans-serif;
+  }
+  .today[hidden]{display:none}
+  .hbtns{display:flex;gap:5px;flex:none}
+  .hbtn{
+    position:relative;width:34px;height:34px;border-radius:12px;padding:0;display:grid;place-items:center;
+    border:1.5px solid var(--line);background:var(--panel);color:var(--tx);
+    font:800 17px/1 'Cairo',system-ui,sans-serif;cursor:pointer;
+    transition:background .15s, transform .1s;
+  }
+  .hbtn svg{width:19px;height:19px;pointer-events:none}
+  .hbtn:hover{background:rgba(255,255,255,.14)}
+  .hbtn:active{transform:scale(.95)}
+
+  /* ---------- info dialog ---------- */
+  dialog.modal{
+    position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:24px;
+    border:0;background:transparent;color:inherit;overflow:hidden;
+  }
+  dialog.modal[open]{display:grid;place-items:center}
+  dialog.modal::backdrop{background:rgba(5,8,18,.66);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  .sheet{
+    position:relative;width:min(100%,380px);text-align:center;padding:56px 24px 28px;
+    background:linear-gradient(180deg,#1a2347,#111936);border:1.5px solid var(--line);border-radius:26px;
+    box-shadow:0 24px 60px rgba(0,0,0,.5);max-height:100%;overflow-y:auto;overscroll-behavior:contain;
+  }
+  .sheet h2{margin:0 0 14px;font-size:24px;line-height:1.35;font-weight:800}
+  .sheet p{margin:0 0 6px;font-size:19px;font-weight:600;color:var(--mut)}
+  .sheet p b{color:var(--tx);font-weight:800}
+  .sheet a{display:inline-block;margin-top:6px;font-size:18px;font-weight:700;color:#8fb0ff;direction:ltr;unicode-bidi:isolate}
+  .sheet .fine{margin:12px 0 0;font-size:13.5px;font-weight:500;line-height:1.6;color:var(--mut);text-align:start}
+  .sheet .fine b{color:var(--tx);font-weight:700}
+  .ver{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);font-size:16px;font-weight:600;color:var(--mut)}
+  /* about dialog: calm hierarchy – small muted labels, one clear name per block */
+  .sheet.about{padding:10px 28px 24px}
+  .sheet.about h2{display:flex;align-items:center;gap:12px;min-height:58px;margin:0 0 20px;padding:0 0 18px;padding-inline-end:44px;text-align:start;border-bottom:1px solid var(--line);font-size:21px;font-weight:700;line-height:1.4;letter-spacing:.2px}
+  .sheet.about h2 .mlogo{flex:none;width:48px;height:48px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+  .sheet.about h2 .mtxt{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .sheet.about h2 .mtag{font-size:14px;font-weight:500;color:var(--mut);line-height:1.4}
+  .sheet.about .who{margin:0;display:flex;flex-direction:column;gap:4px;align-items:center}
+  .sheet.about .who .lbl{font-size:13.5px;font-weight:500;color:var(--mut);opacity:.8}
+  .sheet.about .who b{font-size:20px;font-weight:700;color:var(--tx);line-height:1.4}
+  .sheet.about .mail{display:block;margin:6px 0 0;font-size:14px;font-weight:500;color:#8fb0ff;opacity:.85}
+  .sheet.about .ded{margin-top:22px;padding:16px 14px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+  .sheet.about .ded .lbl{line-height:1.5}
+  .sheet.about .ded b{font-size:18px;font-weight:600;color:#e9e4d4}
+  .sheet.about .ver{margin-top:22px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;font-weight:500;color:rgba(170,180,214,.7)}
+  .mclose{
+    position:absolute;top:10px;inset-inline-end:10px;width:40px;height:40px;border-radius:50%;
+    border:0;background:rgba(255,255,255,.1);color:var(--tx);font:700 24px/1 system-ui,sans-serif;cursor:pointer;
+  }
+  .mclose:hover{background:rgba(255,255,255,.2)}
+
+  /* ---------- dial ---------- */
+  #dial{width:100%;height:100%;display:block;direction:ltr;overflow:visible}
+  #dial text{font-family:'Cairo','Segoe UI','Noto Sans Arabic',system-ui,sans-serif}
+  .track{fill:none;stroke:rgba(255,255,255,.055)}
+  .tick{stroke:rgba(255,255,255,.28);stroke-width:2;stroke-linecap:round}
+  .num{fill:#c9d1ee;font-size:17px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+  .num.big{fill:#fff;font-size:19px;font-weight:800}
+  .prayer{cursor:pointer;outline:none;transition:opacity .2s}
+  .sector{stroke:var(--c);stroke-width:6;stroke-linejoin:round;fill:var(--c);transition:stroke .15s}
+  .sector.urgent{fill:url(#h-fill)}
+  .has-sel .prayer:not(.sel){opacity:.78}
+  .prayer.sel{filter:drop-shadow(0 0 7px var(--c))}
+  .prayer.sel .sector{stroke:#fff}
+  .prayer:focus-visible .sector{stroke:#fff}
+  .lbl{font-weight:800;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+  .disc{fill:#0d1530;stroke:rgba(255,255,255,.1);stroke-width:2}
+  #ctime{font-weight:800;fill:#fff}
+  #csub{font-weight:800;font-size:15px;text-anchor:middle;fill:#aab4d6}
+  #hand{transform-origin:200px 200px}
+
+  /* ---------- detail card ---------- */
+  #card{
+    background:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.045));
+    border:1.5px solid var(--line);
+    border-color:color-mix(in srgb,var(--c) 60%,transparent);
+    border-radius:22px;padding:12px 16px 9px;
+    box-shadow:0 10px 30px rgba(0,0,0,.28);
+    position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none;
+  }
+  .ctop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:3px}
+  .cname{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:800;line-height:1.2;flex:none}
+  .dot{width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 12px var(--c);flex:none}
+  .status{font-size:clamp(12px,3.5vw,14.5px);font-weight:700;color:var(--c);text-align:end;line-height:1.2;white-space:nowrap;min-width:0}
+  .rows{display:flex;flex-direction:column}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:30px}
+  .row + .row{border-top:1px solid var(--line)}
+  .row.ghost{visibility:hidden}
+  .rl{display:flex;align-items:center;gap:9px;min-width:0}
+  .sw{width:15px;height:15px;border-radius:5px;flex:none;background:var(--c)}
+  .sw.urgent{
+    background:repeating-linear-gradient(45deg,var(--c) 0 3px,rgba(255,255,255,.2) 3px 6px);
+    background:repeating-linear-gradient(45deg,var(--c) 0 3px,color-mix(in srgb,var(--c) 22%,transparent) 3px 6px);
+    box-shadow:inset 0 0 0 1.5px var(--c);
+  }
+  .rt{font-size:14px;font-weight:700;line-height:1.15;white-space:nowrap}
+  .rs{font-size:11px;font-weight:500;color:var(--mut);line-height:1.2}
+  .rv{display:flex;align-items:baseline;gap:6px;font-size:clamp(15px,4.4vw,17px);font-weight:800;white-space:nowrap}
+  .rv .arrow{color:var(--mut);font-weight:500;font-size:13.5px}
+  .tm small{font-size:10.5px;font-weight:600;color:var(--mut);margin-inline-start:3px}
+  .slider{margin:8px 12px 2px;position:relative;height:18px}
+  .strack{position:absolute;inset:0;display:flex;gap:3px;border-radius:9px;overflow:hidden}
+  .seg{height:100%;background:var(--c)}
+  .seg.urgent{
+    background:repeating-linear-gradient(45deg,var(--c) 0 4px,#26305f 4px 8px);
+    background:repeating-linear-gradient(45deg,var(--c) 0 4px,color-mix(in srgb,var(--c) 22%,#0d1530) 4px 8px);
+  }
+  .past{position:absolute;top:0;bottom:0;inset-inline-start:0;background:rgba(10,16,32,.6)}
+  .thumb{
+    position:absolute;top:50%;width:28px;height:28px;margin-top:-14px;margin-inline-start:-14px;
+    border-radius:50%;background:#fff;border:5px solid var(--c);box-shadow:0 2px 10px rgba(0,0,0,.5);
+  }
+  .cap{margin-top:5px;font-size:clamp(12px,3.4vw,13px);color:var(--mut);font-weight:600;display:flex;justify-content:space-between;gap:10px;white-space:nowrap}
+  /* always reserve the caption line so the card keeps the same height for every prayer */
+  .cap{min-height:1.5em;line-height:1.5}
+  .cap b{color:var(--tx);font-weight:800}
+  .cap .warn{color:#ffc46b;font-weight:800}
+  .cap .ok{color:var(--c);font-weight:700}
+
+  /* ---------- pickers ---------- */
+  .pickers{display:grid;grid-template-columns:1.3fr 1fr;gap:10px}
+  .pick{
+    position:relative;background:var(--panel);border:1.5px solid var(--line);border-radius:18px;
+    padding:6px 14px 4px;min-width:0;
+  }
+  .pick label{display:block;font-size:13.5px;color:var(--mut);font-weight:600;line-height:1.3}
+  .pick label{pointer-events:none}
+  /* The select stretches over the whole box (label included), so tapping anywhere opens it.
+     Font size stays >= 16px so iOS Safari never zooms the page on focus. */
+  .pick select{
+    display:block;width:calc(100% + 28px);margin:-24px -14px -4px;
+    padding:24px 38px 4px 14px;padding-inline:14px 38px;
+    -webkit-appearance:none;-moz-appearance:none;appearance:none;
+    background:transparent;border:0;border-radius:0;outline:0;
+    color:var(--tx);font:800 clamp(17px,5vw,20px)/1.4 'Cairo',system-ui,sans-serif;
+    text-align:start;text-align-last:start;text-overflow:ellipsis;white-space:nowrap;
+    cursor:pointer;color-scheme:dark;
+  }
+  /* Dropdown list (desktop browsers; Android/iOS show their own native picker).
+     Always set BOTH background and text colour so the list is readable in any browser theme. */
+  .pick select option,.pick select optgroup{
+    background:#151d40;background-color:#151d40;color:#f1f4ff;
+    font:600 18px/1.6 'Cairo',system-ui,sans-serif;
+  }
+  .pick select option:checked{
+    background:#2c3b7e linear-gradient(#2c3b7e,#2c3b7e);background-color:#2c3b7e;color:#fff;font-weight:800;
+  }
+  .pick label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  /* ---------- city / method / school dialog ---------- */
+  .sheet.form{width:min(100%,420px);max-height:100%;overflow-y:auto;text-align:start;display:flex;flex-direction:column;gap:12px}
+  .sheet.form h2{margin:0 0 4px;text-align:center}
+  .sheet .hint{margin:0;font-size:14.5px;font-weight:500;line-height:1.5;color:var(--mut)}
+  .sheet .hint b{color:var(--tx);font-weight:700}
+  .done{
+    margin-top:4px;border:0;border-radius:16px;padding:10px 16px;cursor:pointer;
+    background:#fff;color:#0a1020;font:800 19px/1.5 'Cairo',system-ui,sans-serif;
+  }
+  .done:hover{background:#e6ebff}
+  .pick::after{
+    content:"";position:absolute;inset-inline-end:14px;top:50%;width:9px;height:9px;margin-top:-2px;
+    border-right:3px solid var(--mut);border-bottom:3px solid var(--mut);transform:rotate(45deg);pointer-events:none;
+  }
+  .pick:focus-within{border-color:#fff}
+  /* read-only value box (time zone): same look as a picker, but no arrow and not interactive */
+  .pick.ro::after{display:none}
+  .pick.ro .roval{
+    display:block;color:var(--tx);font:800 clamp(17px,5vw,20px)/1.4 'Cairo',system-ui,sans-serif;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .pick.ro .roval bdi{direction:ltr}
+  .pick.ro label{pointer-events:auto}
+  /* ---------- location error (replaces the clock + details card) ---------- */
+  .err{
+    grid-row:2 / -1;grid-column:1 / -1;min-height:0;overflow-y:auto;display:flex;
+    padding:4px 0;overscroll-behavior:contain;
+  }
+  .err[hidden]{display:none}
+  .app.is-err .stage,.app.is-err .lower{display:none}
+  .ecard{
+    --e:#ff6b81;
+    position:relative;isolation:isolate;overflow:hidden;margin:auto;width:min(100%,430px);text-align:center;
+    padding:30px 20px 18px;border-radius:30px;
+    background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.04));
+    border:1.5px solid rgba(255,255,255,.2);
+    border:1.5px solid color-mix(in srgb,var(--e) 45%,transparent);
+    box-shadow:0 18px 50px rgba(0,0,0,.4);
+    box-shadow:0 18px 50px rgba(0,0,0,.4), 0 0 70px color-mix(in srgb,var(--e) 14%,transparent);
+    animation:epop .35s cubic-bezier(.2,.8,.2,1);
+  }
+  .ecard::before{
+    content:"";position:absolute;inset:-40% -20% auto;height:80%;z-index:-1;pointer-events:none;
+    background:radial-gradient(closest-side,rgba(255,255,255,.12),transparent);
+    background:radial-gradient(closest-side,color-mix(in srgb,var(--e) 30%,transparent),transparent);
+  }
+  .ecard[data-kind="prompt"]{--e:#f0b429}
+  .ecard[data-kind="unavailable"],.ecard[data-kind="timeout"]{--e:#ff9f5a}
+  .ecard[data-kind="unsupported"],.ecard[data-kind="insecure"]{--e:#8fb0ff}
+  @keyframes epop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+  .eico{
+    position:relative;width:88px;height:88px;margin:0 auto 18px;border-radius:50%;display:grid;place-items:center;
+    color:var(--e);background:#1a2144;
+    background:color-mix(in srgb,var(--e) 16%,#0d1530);
+    box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.3);
+    box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--e) 55%,transparent);
+  }
+  .eico::before,.eico::after{
+    content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--e);opacity:0;
+    animation:eping 2.6s ease-out infinite;
+  }
+  .eico::after{animation-delay:1.3s}
+  @keyframes eping{0%{transform:scale(1);opacity:.55}100%{transform:scale(1.9);opacity:0}}
+  .eico svg{width:44px;height:44px}
+  .etitle{margin:0 0 8px;font-size:23px;line-height:1.35;font-weight:800}
+  .etext{margin:0 auto;max-width:34ch;font-size:16px;font-weight:500;line-height:1.65;color:var(--mut)}
+  .ehelp{
+    margin:14px 0 0;padding:10px 14px;border-radius:16px;text-align:start;font-size:14.5px;font-weight:600;line-height:1.6;
+    color:var(--tx);background:rgba(0,0,0,.22);border:1px dashed rgba(255,255,255,.35);
+    border:1px dashed color-mix(in srgb,var(--e) 55%,transparent);
+  }
+  .ehelp[hidden]{display:none}
+  .eact{display:flex;flex-direction:column;gap:9px;margin-top:20px}
+  .ebtn{
+    display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;padding:8px 16px;
+    border-radius:16px;border:1.5px solid var(--line);cursor:pointer;
+    background:var(--panel);color:var(--tx);font:800 17px/1.4 'Cairo',system-ui,sans-serif;
+    transition:background .15s, transform .1s;
+  }
+  .ebtn:hover{background:rgba(255,255,255,.14)}
+  .ebtn:active{transform:scale(.98)}
+  .ebtn svg{width:20px;height:20px;flex:none}
+  .ebtn.main{background:#fff;color:#0a1020;border-color:#fff}
+  .ebtn.main:hover{background:#e6ebff}
+  .ebtn[hidden]{display:none}
+  .elink{
+    margin:2px auto 0;padding:6px 10px;border:0;background:none;cursor:pointer;
+    color:var(--mut);font:700 14.5px/1.4 'Cairo',system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;
+  }
+  .elink:hover{color:var(--tx)}
+  .eform{display:flex;flex-direction:column;gap:10px;margin-top:18px;text-align:start}
+  .eform[hidden]{display:none}
+  .eform .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .pick.inp::after{display:none}
+  .pick.inp input{
+    display:block;width:calc(100% + 28px);margin:-24px -14px -4px;padding:24px 14px 4px;
+    background:transparent;border:0;border-radius:0;outline:0;direction:ltr;text-align:start;
+    color:var(--tx);font:800 clamp(17px,5vw,20px)/1.4 'Cairo',system-ui,sans-serif;
+  }
+  .pick.inp input::placeholder{color:rgba(170,180,214,.45);font-weight:600}
+  .ferr{margin:0;min-height:1.4em;font-size:14px;font-weight:700;line-height:1.4;color:#ff8a9b}
+  @media (prefers-reduced-motion:reduce){
+    .eico::before,.eico::after{animation:none}
+    .ecard{animation:none}
+  }
+
+  /* ---------- all five prayers ---------- */
+  .strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+  .pbtn{
+    --c:#5b7cfa;position:relative;min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;
+    padding:6px 2px 5px;border-radius:14px;border:1.5px solid var(--line);background:var(--panel);color:var(--tx);
+    font:inherit;cursor:pointer;transition:background .15s,border-color .15s;
+  }
+  .pbtn:hover{background:rgba(255,255,255,.12)}
+  .pbtn .pn{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;font-weight:700;color:var(--mut);line-height:1.35}
+  .pbtn .pt{font-size:clamp(13px,3.9vw,16px);font-weight:800;line-height:1.3;white-space:nowrap}
+  .pbtn .tm small{font-size:9.5px;margin-inline-start:2px}
+  .pbtn::before{content:"";position:absolute;top:0;left:22%;right:22%;height:3px;border-radius:0 0 3px 3px;background:var(--c)}
+  .pbtn[aria-pressed="true"]{border-color:var(--c);background:rgba(255,255,255,.12)}
+  .pbtn[aria-pressed="true"] .pn{color:var(--tx)}
+  .pbtn.now .pn::after{content:"";display:inline-block;width:6px;height:6px;margin-inline-start:4px;border-radius:50%;background:var(--c);vertical-align:middle}
+  .note{
+    margin:0;padding:7px 12px;border-radius:14px;font-size:13px;font-weight:600;line-height:1.5;color:#ffd9a0;
+    background:rgba(255,196,107,.1);border:1px solid rgba(255,196,107,.35);
+  }
+  .note[hidden]{display:none}
+  .nojs{margin:0;padding:24px;text-align:center;font-size:18px;line-height:1.7}
+
+  /* ---------- extra settings ---------- */
+  .locacts{display:flex;flex-wrap:wrap;gap:8px}
+  .locacts .ebtn{flex:1 1 150px;min-height:44px;font-size:15px}
+  .sheet.form > *{flex-shrink:0}
+  .results{list-style:none;margin:-4px 0 0;padding:4px;max-height:200px;overflow-y:auto;border:1.5px solid var(--line);border-radius:16px;background:rgba(0,0,0,.2)}
+  .results[hidden]{display:none}
+  .results button{display:block;width:100%;padding:8px 12px;border:0;border-radius:10px;background:none;color:var(--tx);
+    font:700 16px/1.4 'Cairo',system-ui,sans-serif;text-align:start;cursor:pointer}
+  .results button:hover,.results button:focus-visible{background:rgba(255,255,255,.12)}
+  .results .none{padding:8px 12px;color:var(--mut);font-size:15px;font-weight:600}
+  details.adv{border:1.5px solid var(--line);border-radius:18px;padding:0 14px}
+  details.adv summary{padding:10px 0;cursor:pointer;font-weight:700;font-size:15.5px;color:var(--mut)}
+  details.adv[open] summary{color:var(--tx)}
+  details.adv .pick{margin-bottom:10px}
+
+  /* small phones: tighten a bit so nothing scrolls */
+  @media (max-height:700px){
+    .app{gap:6px;min-height:620px}
+    h1{font-size:20px}
+    #card{padding:9px 14px 8px}
+    .cname{font-size:18px}
+    .row{min-height:28px}
+    .rv{font-size:16px}
+    .cap{margin-top:4px}
+  }
+  @media (max-height:600px) and (max-width:699px){
+    .rs{display:none}
+    .row{min-height:27px}
+  }
+  @media (max-width:360px){
+    .pbtn .pn{font-size:11.5px}
+    .pbtn .tm small{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important}
+  }
+
+  /* short landscape screens (e.g. 800x360): the dial gets the full height on the left and stays in view
+     while the header and details on the right scroll */
+  @media (min-width:560px) and (orientation:landscape) and (max-height:560px){
+    .app{
+      height:auto; min-height:100vh; min-height:100dvh; max-width:900px;
+      grid-template-columns:minmax(0,1fr) minmax(300px,430px);
+      grid-template-rows:auto 1fr;
+      grid-template-areas:"stage head" "stage lower";
+      column-gap:22px; align-content:start;
+    }
+    .stage{position:sticky;top:max(10px,env(safe-area-inset-top));align-self:start;
+      height:calc(100vh - 24px);height:calc(100dvh - 24px);min-height:260px}
+    .lower{align-self:start}
+    .err{grid-row:1 / -1;grid-column:1 / -1}
+  }

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1020">
+<meta name="color-scheme" content="dark">
+<!-- Same policy as _headers (frame-ancestors can only be set by a real header). Keeps the policy in force on hosts that can't send headers. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>مدار الصلاة — Prayer Orbit</title>
+<meta name="description" content="ساعة مرئية لمواقيت الصلاة — A visual clock for the five daily prayer times, with every prayer at a glance. Works offline.">
+<link rel="canonical" href="https://prayer-orbit.com/">
+
+<!-- Share previews (WhatsApp, Telegram, X, ...) -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Prayer Orbit · مدار الصلاة">
+<meta property="og:title" content="Prayer Orbit · مدار الصلاة">
+<meta property="og:description" content="A visual clock for the five daily prayer times. ساعة مرئية لمواقيت الصلاة.">
+<meta property="og:url" content="https://prayer-orbit.com/">
+<meta property="og:image" content="https://prayer-orbit.com/icons/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Prayer Orbit: the five prayers drawn as coloured arcs on a clock face">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Prayer Orbit · مدار الصلاة">
+<meta name="twitter:description" content="A visual clock for the five daily prayer times. ساعة مرئية لمواقيت الصلاة.">
+<meta name="twitter:image" content="https://prayer-orbit.com/icons/og-image.png">
+
+<!-- Install / "Add to Home Screen" (the manifest link is switched to the English one when the language changes) -->
+<link rel="manifest" href="manifest.webmanifest" id="manifestLink">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="مدار الصلاة" id="iosTitle">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="application-name" content="مدار الصلاة">
+<meta name="format-detection" content="telephone=no">
+<link rel="preload" href="fonts/cairo-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<noscript><p class="nojs">يتطلب هذا التطبيق تفعيل JavaScript لحساب مواقيت الصلاة.<br>Prayer Orbit needs JavaScript to calculate prayer times.</p></noscript>
+
+<div class="app" id="app">
+  <header>
+    <div class="top">
+      <h1 id="title"></h1>
+      <div class="hbtns">
+        <span class="hbtn editbtn" id="editWrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+          <input type="date" id="dateIn">
+        </span>
+        <button class="hbtn" id="locBtn" type="button" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>
+        </button>
+        <button id="info" class="hbtn" type="button" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r=".6" fill="currentColor"/></svg>
+        </button>
+        <button id="lang" class="hbtn" type="button" aria-label="Language"></button>
+      </div>
+    </div>
+    <div class="titles">
+      <div class="daterow">
+        <span class="date" id="gdate"></span>
+        <span class="date hijri" id="date"></span>
+        <button class="today" id="todayBtn" type="button" hidden></button>
+      </div>
+      <div class="daterow locrow">
+        <span class="date" id="locText"></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="stage">
+    <svg id="dial" viewBox="0 0 400 400" role="group"></svg>
+  </main>
+
+  <div class="lower" id="lower">
+    <section id="card"></section>
+    <nav class="strip" id="strip"></nav>
+    <p class="note" id="note" hidden></p>
+  </div>
+
+  <section class="err" id="err" hidden aria-live="assertive">
+    <div class="ecard" id="eCard" data-kind="denied">
+      <div class="eico" id="eIco" aria-hidden="true"></div>
+      <h2 class="etitle" id="eTitle"></h2>
+      <p class="etext" id="eText"></p>
+      <p class="ehelp" id="eHelp" hidden></p>
+      <div class="eact">
+        <button class="ebtn main" id="eMain" type="button"></button>
+        <button class="ebtn" id="eManual" type="button" aria-expanded="false" aria-controls="eForm"></button>
+      </div>
+      <form class="eform" id="eForm" hidden novalidate>
+        <div class="two">
+          <div class="pick inp"><label id="lblLat" for="fLat"></label><input id="fLat" inputmode="decimal" autocomplete="off" placeholder="21.4225" dir="ltr"></div>
+          <div class="pick inp"><label id="lblLng" for="fLng"></label><input id="fLng" inputmode="decimal" autocomplete="off" placeholder="39.8262" dir="ltr"></div>
+        </div>
+        <div class="pick inp"><label id="lblFTz" for="fTz"></label><input id="fTz" list="tzList" autocomplete="off" spellcheck="false" placeholder="Asia/Riyadh" dir="ltr"></div>
+        <datalist id="tzList"></datalist>
+        <p class="ferr" id="eFormErr" role="alert"></p>
+        <button class="ebtn main" id="eSubmit" type="submit"></button>
+      </form>
+      <button class="elink" id="eBack" type="button"></button>
+    </div>
+  </section>
+</div>
+
+<!-- Announces a change of prayer / selection to screen readers (the card itself is not a live region). -->
+<div class="sr" id="live" role="status" aria-live="polite"></div>
+
+<dialog class="modal" id="modal" aria-labelledby="mTitle">
+  <div class="sheet about">
+    <button class="mclose" id="mClose" type="button" aria-label="Close" autofocus>&times;</button>
+    <h2 id="mTitle"></h2>
+    <p class="who" id="mBy"></p>
+    <a class="mail" id="mMail" hidden></a>
+    <p class="who ded" id="mDedication"></p>
+    <p class="fine" id="mDisclaimer"></p>
+    <p class="fine" id="mPrivacy"></p>
+    <div class="ver" id="mVer"></div>
+  </div>
+</dialog>
+
+<dialog class="modal" id="settings" aria-labelledby="sTitle">
+  <div class="sheet form">
+    <button class="mclose" id="sClose" type="button" aria-label="Close" autofocus>&times;</button>
+    <h2 id="sTitle"></h2>
+    <div class="pick inp"><label id="lblSearch" for="cSearch"></label><input id="cSearch" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search"></div>
+    <ul class="results" id="cResults" hidden></ul>
+    <div class="pick"><label id="lblMCity" for="mCity"></label><select id="mCity"></select></div>
+    <div class="locacts">
+      <button class="ebtn" id="sRefresh" type="button"></button>
+      <button class="ebtn" id="sManual" type="button"></button>
+    </div>
+    <div class="pick ro"><label id="lblTz"></label><span class="roval" id="mTz"></span></div>
+    <div class="pick"><label id="lblMMethod" for="mMethod"></label><select id="mMethod"></select></div>
+    <div class="pick"><label id="lblMadhhab" for="madhhab"></label><select id="madhhab"></select></div>
+    <details class="adv" id="adv">
+      <summary id="sAdv"></summary>
+      <div class="pick"><label id="lblHl" for="mHl"></label><select id="mHl"></select></div>
+      <div class="pick"><label id="lblDigits" for="mDigits"></label><select id="mDigits"></select></div>
+    </details>
+    <p class="hint" id="sHint"></p>
+    <p class="fine" id="sDisclaimer"></p>
+    <p class="fine" id="sPrivacy"></p>
+    <button class="done" id="sDone" type="button"></button>
+  </div>
+</dialog>
+
+<script src="version.js"></script>
+<script src="app.js"></script>
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "b293bb043f44473a8281df30baa4cf06"}'></script>
+<!-- End Cloudflare Web Analytics -->
+</body>
+</html>
