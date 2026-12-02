@@ -98,6 +98,7 @@
     font:800 17px/1 'Cairo',system-ui,sans-serif;cursor:pointer;
     transition:background .15s, transform .1s;
   }
+  .hbtn[hidden]{display:none}
   .hbtn svg{width:19px;height:19px;pointer-events:none}
   .hbtn:hover{background:rgba(255,255,255,.14)}
   .hbtn:active{transform:scale(.95)}
@@ -138,6 +139,8 @@
   .sheet.about .ded .lbl{line-height:1.5}
   .sheet.about .ded b{font-size:18px;font-weight:600;color:#e9e4d4}
   .sheet.about .ver{margin-top:22px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;font-weight:500;color:rgba(170,180,214,.7)}
+  .sheet.about .minstall{margin-top:20px}
+  .steps[hidden]{display:none}
   .mclose{
     position:absolute;top:10px;inset-inline-end:10px;width:40px;height:40px;border-radius:50%;
     border:0;background:rgba(255,255,255,.1);color:var(--tx);font:700 24px/1 system-ui,sans-serif;cursor:pointer;
@@ -413,6 +416,7 @@
   /* iPhone / iPad steps: small mock-ups of the Safari toolbar, the share sheet and the "Add" screen */
   .sheet.ios{width:min(100%,400px);padding:56px 20px 22px;text-align:start}
   .sheet.ios h2{margin:0 0 8px;font-size:22px;text-align:center}
+  .sheet.ios .done{display:block;width:100%}
   .sheet .iosintro{margin:0 0 16px;font-size:14.5px;font-weight:500;line-height:1.6;text-align:center}
   .steps{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-direction:column;gap:16px}
   .step{display:flex;align-items:flex-start;gap:12px}
@@ -447,6 +451,11 @@
   .mapp img{flex:none;width:48px;height:48px;border-radius:11px}
   .mname{display:flex;flex-direction:column;gap:2px;min-width:0}
   .mname small{font-size:12.5px;font-weight:500;color:#8a8a8e}
+  .mtoggle{margin:8px 12px 0}
+  .mtoggle .sw{position:relative;flex:none;width:48px;height:29px;border-radius:15px;background:#34c759;direction:ltr}
+  .mtoggle .sw::after{content:"";position:absolute;top:2px;right:2px;width:25px;height:25px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+  .sheet .ioswarn{margin:0 0 16px;padding:10px 12px;border-radius:12px;background:rgba(255,196,87,.12);border:1px solid rgba(255,196,87,.45);font-size:14px;font-weight:600;line-height:1.6;color:var(--tx);text-align:start}
+  .ioswarn[hidden]{display:none}
 
   /* ---------- pull to refresh ---------- */
   .ptr{

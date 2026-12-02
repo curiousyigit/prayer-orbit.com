@@ -196,9 +196,11 @@ const I18N = {
       title:'ثبّت التطبيق', textMobile:'افتحه من شاشتك الرئيسية بسرعة، ويعمل دون إنترنت.', textDesktop:'افتحه في نافذته الخاصة بسرعة، ويعمل دون إنترنت.',
       btn:'تثبيت', how:'الطريقة', close:'إغلاق',
       iosTitle:'تثبيت على الآيفون والآيباد', iosIntro:'أضف مدار الصلاة إلى الشاشة الرئيسية ليفتح كتطبيق بملء الشاشة ويعمل دون إنترنت.',
-      s1:'اضغط على زر المشاركة في شريط المتصفح', s1Pad:'اضغط على زر المشاركة أعلى الشاشة', s1Hint:'إن لم تجده فاضغط على «⋯» أولًا.',
-      s2:'مرّر للأسفل ثم اختر «إضافة إلى الشاشة الرئيسية»', row:'إضافة إلى الشاشة الرئيسية',
-      s3:'اضغط «إضافة»، وسيظهر التطبيق على شاشتك', add:'إضافة', cancel:'إلغاء', got:'فهمت',
+      s1:'اضغط على زر المشاركة', s1Pad:'اضغط على زر المشاركة أعلى الشاشة', s1Hint:'لا تراه؟ اضغط أولًا على «⋯» (أو زر القائمة بجانب شريط العنوان) ثم «مشاركة».',
+      s2:'اختر «إضافة إلى الشاشة الرئيسية»', s2Hint:'اضغط «عرض المزيد» إن لزم. وإن لم تجدها فمرّر إلى آخر القائمة، واضغط «تعديل الإجراءات» ثم أضفها.', row:'إضافة إلى الشاشة الرئيسية',
+      s3:'فعّل «فتح كتطبيق ويب» ثم اضغط «إضافة»', webApp:'فتح كتطبيق ويب', add:'إضافة', cancel:'إلغاء', got:'فهمت',
+      inApp:'أنت داخل متصفح مدمج في تطبيق آخر (مثل إنستغرام أو واتساب)، ولا يتيح الإضافة إلى الشاشة الرئيسية. افتح هذه الصفحة في Safari أولًا، من قائمة «⋯» اختر «فتح في المتصفح».',
+      menuText:'افتح قائمة المتصفح (⋮ أو ⋯) ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». إن لم تجد الخيار فقد لا يدعم متصفحك التثبيت، جرّب Chrome أو Safari.',
     },
     manualTitle:'إدخال الإحداثيات', manualText:'أدخل خط العرض وخط الطول والمنطقة الزمنية لأي مكان في العالم.', useGpsShort:'استخدام موقعي الحالي (GPS)',
     gps:{
@@ -250,9 +252,11 @@ const I18N = {
       title:'Install the app', textMobile:'Open it from your home screen, and it works offline.', textDesktop:'Open it in its own window, and it works offline.',
       btn:'Install', how:'How to', close:'Close',
       iosTitle:'Install on iPhone & iPad', iosIntro:'Add Prayer Orbit to your Home Screen so it opens full screen like an app and works offline.',
-      s1:'Tap the Share button in the browser toolbar', s1Pad:'Tap the Share button at the top of the screen', s1Hint:'If you can\u2019t see it, tap \u201c\u22ef\u201d first.',
-      s2:'Scroll down and choose \u201cAdd to Home Screen\u201d', row:'Add to Home Screen',
-      s3:'Tap \u201cAdd\u201d. The app appears on your Home Screen', add:'Add', cancel:'Cancel', got:'Got it',
+      s1:'Tap the Share button', s1Pad:'Tap the Share button at the top of the screen', s1Hint:'Can\u2019t see it? First tap \u201c\u22ef\u201d (or the menu button beside the address bar), then \u201cShare\u201d.',
+      s2:'Choose \u201cAdd to Home Screen\u201d', s2Hint:'Tap \u201cView More\u201d if needed. Not listed? Scroll to the end of the list, tap \u201cEdit Actions\u201d and add it.', row:'Add to Home Screen',
+      s3:'Turn on \u201cOpen as Web App\u201d, then tap \u201cAdd\u201d', webApp:'Open as Web App', add:'Add', cancel:'Cancel', got:'Got it',
+      inApp:'You\u2019re in a browser built into another app (such as Instagram or WhatsApp), and it can\u2019t add to the Home Screen. Open this page in Safari first: tap \u201c\u22ef\u201d and choose \u201cOpen in Browser\u201d.',
+      menuText:'Open your browser menu (\u22ee or \u22ef) and choose \u201cInstall app\u201d or \u201cAdd to Home screen\u201d. If you don\u2019t see it, your browser may not support installing: try Chrome or Safari.',
     },
     manualTitle:'Enter coordinates', manualText:'Enter the latitude, longitude and time zone of any place in the world.', useGpsShort:'Use my GPS location',
     gps:{
@@ -1486,7 +1490,7 @@ svg.addEventListener('keydown', e => {
 /* =====================================================================
    "Install the app" hint
    A small bar at the bottom that is easy to ignore and easy to get rid of:
-   - never on the first visit: only from the 2nd day the app is opened, ~12 s after load, once per page load
+   - ~15 s after load (so the app is seen first), once per page load
    - never while a dialog / the location screen is showing, and never inside the installed app
    - "x" hides it for 14 days; a 2nd dismissal for 60 days; a 3rd one for good. Remembered in localStorage
    - Android / desktop Chrome, Edge, Samsung Internet: the real browser prompt (beforeinstallprompt)
@@ -1494,35 +1498,40 @@ svg.addEventListener('keydown', e => {
    Everywhere else (Firefox, desktop Safari) there is nothing to offer, so nothing is shown.
    ===================================================================== */
 const install = (() => {
-  const KEY = 'prayer-install', DAY = 864e5, DELAY = 12e3, COOLDOWN = [14, 60];   // days hidden after the 1st / 2nd dismissal
+  const KEY = 'prayer-install', DAY = 864e5, DELAY = 15e3, COOLDOWN = [14, 60];   // days hidden after the 1st / 2nd dismissal
   const box = $('#install'), dlg = $('#iosDlg');
   const ua = navigator.userAgent;
   const iPhone = /iphone|ipod/i.test(ua);
   const ios = iPhone || /ipad/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);   // iPadOS poses as a Mac
-  const force = testParam('install');                                // localhost only: ?install=ios | ?install=native
+  // ?install=1 (any host) shows the hint right away, ignoring the delay and any earlier dismissal, but only where this
+  // browser can really install. localhost only: ?install=ios | ?install=native pretend to be iOS / a browser with a prompt.
+  const asked = params.get('install');
+  const force = DEV && (asked === 'ios' || asked === 'native') ? asked : null;
+  const now = force || asked === '1';
   const mode = force === 'ios' || (ios && force !== 'native') ? 'ios' : 'native';
+  // A browser built into another app (Instagram, Facebook, WhatsApp, Google app...) has no "Add to Home Screen" at all.
+  // Real iOS browsers (Safari, Chrome, Firefox, Edge...) all carry "Safari/" in their user agent; these web views usually don't.
+  const inApp = ios && (!/safari\//i.test(ua) || /FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger|Snapchat|TikTok|musical_ly|Twitter|LinkedInApp|GSA\//i.test(ua));
   const mobile = ios || /android|mobile/i.test(ua);
   const standalone = () => navigator.standalone === true
     || ['standalone', 'fullscreen', 'minimal-ui', 'window-controls-overlay'].some(m => matchMedia(`(display-mode: ${m})`).matches);
 
-  // { visits: distinct days the app was opened, day: last of them, dismissed: how often the hint was closed, at: when last }
-  const st = { visits:0, day:'', dismissed:0, at:0 };
+  // { dismissed: how often the hint was closed, at: when last }
+  const st = { dismissed:0, at:0 };
   try {
     const o = JSON.parse(localStorage.getItem(KEY) || '{}') || {};
-    ['visits', 'dismissed', 'at'].forEach(k => { if (Number.isFinite(o[k]) && o[k] > 0) st[k] = o[k]; });
-    if (typeof o.day === 'string') st.day = o.day.slice(0, 10);
+    ['dismissed', 'at'].forEach(k => { if (Number.isFinite(o[k]) && o[k] > 0) st[k] = o[k]; });
   } catch(e){}
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(e){} };
-  const today = new Date().toISOString().slice(0, 10);
-  if (st.day !== today){ st.day = today; st.visits++; persist(); }
 
   let deferred = force === 'native' ? { prompt(){}, userChoice:Promise.resolve({ outcome:'dismissed' }) } : null;
-  let shown = false, timer = 0;
-  const readyAt = Date.now() + (force ? 0 : DELAY);
+  let shown = false, timer = 0, guideKind = 'steps';   // guideKind: 'steps' (iPhone / iPad) or 'menu' (any other browser without a prompt)
+  const readyAt = Date.now() + (now ? 0 : DELAY);
 
   const eligible = () => {
     if (force) return true;
-    if (standalone() || st.visits < 2) return false;
+    if (standalone()) return false;
+    if (now) return true;
     if (st.dismissed === 0) return true;
     return st.dismissed <= COOLDOWN.length && Date.now() - st.at > COOLDOWN[st.dismissed - 1] * DAY;
   };
@@ -1545,13 +1554,23 @@ const install = (() => {
     $('#insGo').textContent = mode === 'ios' ? t.how : t.btn;
     $('#insX').setAttribute('aria-label', t.close);
     $('#iosClose').setAttribute('aria-label', t.close);
-    $('#guideTitle').textContent = t.iosTitle;
-    $('#iosIntro').textContent = t.iosIntro;
+    const menu = guideKind === 'menu';
+    dlg.querySelector('.steps').hidden = menu;
+    $('#guideTitle').textContent = menu ? t.title : t.iosTitle;
+    $('#iosIntro').textContent = menu ? t.menuText : t.iosIntro;
+    $('#mInstall').textContent = t.title;
+    $('#mInstall').hidden = $('#instBtn').hidden = standalone();   // nothing to install from inside the installed app
+    $('#instBtn').setAttribute('aria-label', t.title);
+    $('#instBtn').title = t.title;
     $('#iosS1').textContent = iPhone || !ios ? t.s1 : t.s1Pad;
     $('#iosS1Hint').textContent = t.s1Hint;
     $('#iosS2').textContent = t.s2;
+    $('#iosS2Hint').textContent = t.s2Hint;
     $('#iosRow').textContent = t.row;
     $('#iosS3').textContent = t.s3;
+    $('#iosWebApp').textContent = t.webApp;
+    $('#iosWarn').textContent = t.inApp;
+    $('#iosWarn').hidden = menu || !inApp;
     $('#iosCancel').textContent = t.cancel;
     $('#iosAdd').textContent = t.add;
     $('#iosName').textContent = T().title;
@@ -1560,17 +1579,26 @@ const install = (() => {
   }
 
   $('#insX').addEventListener('click', dismiss);
-  $('#insGo').addEventListener('click', async () => {
-    if (mode === 'ios'){                       // they are about to do it (or not): count it as seen, then show the steps
-      dismiss(); render(); openDlg(dlg, $('#insGo')); return;
+  // `manual`: the button in the About dialog (works any time, never counts as a dismissal). Otherwise the bar's own button.
+  async function go(manual, from){
+    from = from || (manual ? $('#info') : $('#insGo'));
+    hide();
+    if (manual) closeDlg(modal);
+    if (mode === 'ios'){                       // they are about to do it (or not): count the bar as seen, then show the steps
+      if (!manual) dismiss();
+      guideKind = 'steps'; render(); openDlg(dlg, from); return;
     }
-    const ev = deferred; deferred = null; hide();
-    if (!ev) return;
+    const ev = deferred;
+    if (!ev){ guideKind = 'menu'; render(); openDlg(dlg, from); return; }   // no prompt from this browser: say where the menu entry is
+    deferred = null;
     try {
       ev.prompt();
-      if ((await ev.userChoice).outcome !== 'accepted') dismiss();
+      if ((await ev.userChoice).outcome !== 'accepted' && !manual) dismiss();
     } catch(e){}
-  });
+  }
+  $('#insGo').addEventListener('click', () => go(false));
+  $('#mInstall').addEventListener('click', () => go(true));
+  $('#instBtn').addEventListener('click', () => go(true, $('#instBtn')));
   $('#iosClose').addEventListener('click', () => closeDlg(dlg));
   $('#iosDone').addEventListener('click', () => closeDlg(dlg));
 

@@ -63,6 +63,9 @@
         <button id="info" class="hbtn" type="button" aria-haspopup="dialog">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r=".6" fill="currentColor"/></svg>
         </button>
+        <button id="instBtn" class="hbtn" type="button" aria-haspopup="dialog" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></svg>
+        </button>
         <button id="lang" class="hbtn" type="button" aria-label="Language"></button>
       </div>
     </div>
@@ -125,6 +128,7 @@
     <p class="who ded" id="mDedication"></p>
     <p class="fine" id="mDisclaimer"></p>
     <p class="fine" id="mPrivacy"></p>
+    <button class="ebtn minstall" id="mInstall" type="button" hidden></button>
     <div class="ver" id="mVer"></div>
   </div>
 </dialog>
@@ -176,6 +180,7 @@
     <button class="mclose" id="iosClose" type="button" aria-label="Close">&times;</button>
     <h2 id="guideTitle"></h2>
     <p class="iosintro" id="iosIntro"></p>
+    <p class="ioswarn" id="iosWarn" hidden role="note"></p>
     <ol class="steps">
       <li class="step">
         <span class="snum" data-n="1"></span>
@@ -195,6 +200,7 @@
         <span class="snum" data-n="2"></span>
         <div class="sbody">
           <p id="iosS2"></p>
+          <p class="sub" id="iosS2Hint"></p>
           <div class="mock mlist" aria-hidden="true">
             <div class="mrow skel"><span class="bar"></span></div>
             <div class="mrow pulse"><span id="iosRow"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg></div>
@@ -212,6 +218,7 @@
               <img src="icons/icon-192.png" alt="" width="48" height="48">
               <span class="mname"><b id="iosName"></b><small dir="ltr">prayer-orbit.com</small></span>
             </div>
+            <div class="mrow mtoggle"><span id="iosWebApp"></span><span class="sw pulse"></span></div>
           </div>
         </div>
       </li>
