@@ -176,6 +176,7 @@ const I18N = {
     onTime:'أنت الآن في وقت الصلاة', hurry: d => `أسرع! بقي ${d} فقط!`,
     notYet: n => `لم يحن وقت ${n} بعد`, passed: n => `لقد مضى وقت ${n}`,
     midnight:'منتصف الليل',
+    updTitle:'يتوفر إصدار جديد', updMsg: s => `سيتم تحديث التطبيق تلقائيًا خلال ${s} ثوانٍ…`,
     today:'اليوم', editDate:'تغيير التاريخ', close:'إغلاق', info:'معلومات',
     aboutTitle:'ساعة مرئية لمواقيت الصلاة', by:'إعداد', author:'شعيب فدا', version:'الإصدار',
     dedication:'صدقة جارية عن أبيه', dedName:'محمد مسعود مولوي حامد',
@@ -221,6 +222,7 @@ const I18N = {
     onTime:'You are on time to pray', hurry: d => `Hurry up! Only ${d} left!`,
     notYet: n => `It's not time for ${n} yet`, passed: n => `The time for ${n} has already passed`,
     midnight:'Midnight',
+    updTitle:'A new version is available', updMsg: s => `The app will refresh automatically in ${s} second${s===1?'':'s'}…`,
     today:'Today', editDate:'Change date', close:'Close', info:'About',
     aboutTitle:'Visual clock for prayer times', by:'Created by', author:'Shoaib Feda', version:'Version',
     dedication:'Ongoing charity on behalf of his father', dedName:'Mohammad Masood Mawlawi Hamid',
@@ -1404,6 +1406,50 @@ document.addEventListener('keydown', e => {
   }
 });
 
+// ---- pull down from the top of the page to reload (native pull-to-refresh is off: overscroll-behavior:none) ----
+// A reload re-fetches the app (network first), re-reads the clock and quietly refreshes a saved GPS location.
+(() => {
+  const ptr = $('#ptr');
+  const TRIGGER = 56, MAX = 80;
+  let t = null, busy = false;                  // t: { x, y, on } while a touch may become a pull
+  const setPull = v => ptr.style.setProperty('--pull', v);
+  const atTop = () => (document.scrollingElement || document.documentElement).scrollTop <= 0;
+  const reset = () => { ptr.classList.add('snap'); setPull(0); t = null; };
+
+  document.addEventListener('touchstart', e => {
+    if (busy || e.touches.length !== 1 || !atTop() || modal.open || settings.open) { t = null; return; }
+    if (e.target.closest && e.target.closest('input, select, textarea, .results')) { t = null; return; }
+    ptr.classList.remove('snap');
+    t = { x:e.touches[0].clientX, y:e.touches[0].clientY, on:false };
+  }, { passive:true });
+
+  document.addEventListener('touchmove', e => {
+    if (!t) return;
+    const dx = e.touches[0].clientX - t.x, dy = e.touches[0].clientY - t.y;
+    if (!t.on){
+      if (dy < -6 || Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)){ t = null; return; }   // scrolling up / swiping sideways
+      if (dy < 10) return;
+      t.on = true;
+    }
+    if (!atTop()){ reset(); return; }
+    setPull(Math.min(MAX, Math.max(0, dy - 10) * 0.5));
+  }, { passive:true });
+
+  document.addEventListener('touchend', () => {
+    if (!t) return;
+    const ready = t.on && parseFloat(ptr.style.getPropertyValue('--pull')) >= TRIGGER;
+    if (!ready){ reset(); return; }
+    busy = true; t = null;
+    ptr.classList.add('snap', 'spin');
+    setPull(TRIGGER);
+    setTimeout(() => location.reload(), 250);
+  }, { passive:true });
+  document.addEventListener('touchcancel', () => { if (t) reset(); }, { passive:true });
+  window.addEventListener('pageshow', e => {   // restored from the back-forward cache mid-refresh
+    if (busy){ busy = false; ptr.classList.remove('spin'); reset(); }
+  });
+})();
+
 $('#strip').addEventListener('click', e => {
   const b = e.target.closest('.pbtn'); if (b) choose(b.dataset.p);
 });
@@ -1429,6 +1475,52 @@ if (state.city === 'gps' && CITIES.gps && CITIES.gps.kind === 'gps' && navigator
 // Offline support once installed (service workers only run on https:// or localhost)
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+
+// ---- new version: tell the user, then reload by itself after 5 seconds ----
+const UPDATE_DELAY = 5;
+let updating = false;
+function announceUpdate(){
+  if (updating) return;
+  updating = true;
+  const t = T(), dlg = $('#updDlg');
+  let left = UPDATE_DELAY;
+  const paint = () => { $('#updMsg').textContent = t.updMsg(left).replace(/\d+/, num(left)); };
+  $('#updTitle').textContent = t.updTitle;
+  paint();
+  dlg.addEventListener('cancel', e => e.preventDefault());       // Esc must not dismiss it
+  openDlg(dlg);
+  const timer = setInterval(() => {
+    left--;
+    if (left > 0) return paint();
+    clearInterval(timer);
+    location.reload();
+  }, 1000);
+}
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
+  // 1) a new service worker took over a page that was already controlled by the old one
+  let hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController) announceUpdate();
+    hadController = true;
+  });
+  // 2) version.js on the server no longer matches the one this page loaded
+  const checkVersion = async () => {
+    if (updating || !APP_VERSION || !navigator.onLine) return;
+    try {
+      const res = await fetch('version.js', { cache:'no-store' });
+      if (!res.ok) return;
+      const m = /APP_VERSION\s*=\s*['"]([^'"]+)['"]/.exec(await res.text());
+      if (m && m[1] !== APP_VERSION) announceUpdate();
+    } catch(_) { /* offline: try again later */ }
+  };
+  const checkForUpdate = () => {
+    if (document.hidden) return;
+    navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {});
+    checkVersion();
+  };
+  setInterval(checkForUpdate, 5 * 60 * 1000);
+  document.addEventListener('visibilitychange', checkForUpdate);
 }
 setInterval(() => update(false), 1000);
 

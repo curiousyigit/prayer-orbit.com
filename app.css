@@ -109,6 +109,9 @@
     background:linear-gradient(180deg,#1a2347,#111936);border:1.5px solid var(--line);border-radius:26px;
     box-shadow:0 24px 60px rgba(0,0,0,.5);max-height:100%;overflow-y:auto;overscroll-behavior:contain;
   }
+  .sheet.upd{padding:32px 24px 28px}
+  .sheet.upd h2{margin:0 0 12px}
+  .sheet.upd p{margin:0}
   .sheet h2{margin:0 0 14px;font-size:24px;line-height:1.35;font-weight:800}
   .sheet p{margin:0 0 6px;font-size:19px;font-weight:600;color:var(--mut)}
   .sheet p b{color:var(--tx);font-weight:800}
@@ -376,6 +379,18 @@
   details.adv summary{padding:10px 0;cursor:pointer;font-weight:700;font-size:15.5px;color:var(--mut)}
   details.adv[open] summary{color:var(--tx)}
   details.adv .pick{margin-bottom:10px}
+
+  /* ---------- pull to refresh ---------- */
+  .ptr{
+    --pull:0;position:fixed;z-index:50;top:max(8px,env(safe-area-inset-top));left:50%;
+    width:40px;height:40px;display:grid;place-items:center;border-radius:50%;pointer-events:none;
+    background:#fff;color:#0a1020;box-shadow:0 4px 14px rgba(0,0,0,.4);
+    transform:translate(-50%,calc(var(--pull)*1px - 72px));opacity:calc(var(--pull)/56);
+  }
+  .ptr svg{width:22px;height:22px;transform:rotate(calc(var(--pull)*4deg))}
+  .ptr.snap{transition:transform .2s,opacity .2s}
+  .ptr.spin svg{animation:ptrspin .8s linear infinite}
+  @keyframes ptrspin{to{transform:rotate(360deg)}}
 
   /* small phones: tighten a bit so nothing scrolls */
   @media (max-height:700px){

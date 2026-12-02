@@ -43,6 +43,11 @@
 <body>
 <noscript><p class="nojs">يتطلب هذا التطبيق تفعيل JavaScript لحساب مواقيت الصلاة.<br>Prayer Orbit needs JavaScript to calculate prayer times.</p></noscript>
 
+<!-- Pull-to-refresh indicator (decorative; driven by app.js) -->
+<div class="ptr" id="ptr" aria-hidden="true">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.35-5.65"/><path d="M20 4v5h-5"/></svg>
+</div>
+
 <div class="app" id="app">
   <header>
     <div class="top">
@@ -147,6 +152,13 @@
     <p class="fine" id="sDisclaimer"></p>
     <p class="fine" id="sPrivacy"></p>
     <button class="done" id="sDone" type="button"></button>
+  </div>
+</dialog>
+
+<dialog class="modal" id="updDlg" aria-labelledby="updTitle" aria-describedby="updMsg">
+  <div class="sheet upd">
+    <h2 id="updTitle"></h2>
+    <p id="updMsg" role="status" aria-live="polite"></p>
   </div>
 </dialog>
 
