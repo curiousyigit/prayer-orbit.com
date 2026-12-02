@@ -28,6 +28,11 @@
     position:fixed;inset:0;margin:0;
     overflow-x:clip;overflow-y:auto;overscroll-behavior:none;  /* clip: the swiped card slides past the edge without scrollbars */
   }
+  /* touch screens: no scrollbar on the body (it would flash up while dragging in short landscape); mice keep theirs */
+  @media (pointer:coarse){
+    body{scrollbar-width:none}
+    body::-webkit-scrollbar{display:none}
+  }
   button,select,input,summary{font-family:inherit}
   :focus-visible{outline:2px solid #fff;outline-offset:2px}
   .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
@@ -621,6 +626,14 @@
     .stage{position:sticky;top:max(10px,env(safe-area-inset-top));align-self:start;
       height:calc(100vh - 24px);height:calc(100dvh - 24px);min-height:260px}   /* fixed body = viewport, so this still matches */
     .lower{align-self:start}
+    /* header + details sit as one block, centred vertically against the clock; when they're taller than the
+       screen the empty rows collapse and the page scrolls as before */
+    .app:not(.is-err){
+      grid-template-rows:minmax(0,1fr) auto auto minmax(0,1fr);
+      grid-template-areas:"stage ." "stage head" "stage lower" "stage .";
+      row-gap:0; align-content:normal;
+    }
+    .app:not(.is-err) .lower{margin-top:8px}
     .err{grid-row:1 / -1;grid-column:1 / -1}
   }
 

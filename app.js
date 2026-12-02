@@ -1759,6 +1759,25 @@ document.addEventListener('keydown', e => {
     setTimeout(() => location.reload(), 250);
   }, { passive:true });
   document.addEventListener('touchcancel', () => { if (t) reset(); }, { passive:true });
+
+  // Edge guard. Where the layout really scrolls (short landscape screens), the body is a scroller, and dragging it past
+  // its top or bottom edge makes the OS rubber-band: blank space opens and a scrollbar flashes up. That also happens when
+  // the drag started mid-page and ran on up to the edge, which the pull gesture above (it needs a start at the top) ignores.
+  // So any drag that pushes against an edge is swallowed here.
+  let lx = 0, ly = 0;
+  document.addEventListener('touchstart', e => {
+    if (e.touches.length === 1){ lx = e.touches[0].clientX; ly = e.touches[0].clientY; }
+  }, { passive:true });
+  document.addEventListener('touchmove', e => {
+    if (e.touches.length !== 1) return;
+    const x = e.touches[0].clientX, y = e.touches[0].clientY, dx = x - lx, dy = y - ly;
+    lx = x; ly = y;
+    if (!e.cancelable || anyDlg() || Math.abs(dy) <= Math.abs(dx)) return;
+    if (e.target.closest && e.target.closest('input, select, textarea, .results')) return;
+    const b = document.body;
+    if ((dy > 0 && b.scrollTop <= 0) || (dy < 0 && b.scrollTop + b.clientHeight >= b.scrollHeight - 1)) e.preventDefault();
+  }, { passive:false });
+
   window.addEventListener('pageshow', e => {   // restored from the back-forward cache mid-refresh
     if (busy){ busy = false; ptr.classList.remove('spin'); reset(); }
   });
