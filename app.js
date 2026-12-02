@@ -1428,12 +1428,14 @@ document.addEventListener('keydown', e => {
     const dx = e.touches[0].clientX - t.x, dy = e.touches[0].clientY - t.y;
     if (!t.on){
       if (dy < -6 || Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)){ t = null; return; }   // scrolling up / swiping sideways
-      if (dy < 10) return;
+      if (dy < 10){ if (dy > Math.abs(dx) && e.cancelable) e.preventDefault(); return; }
       t.on = true;
     }
     if (!atTop()){ reset(); return; }
+    // Own the gesture: otherwise the OS rubber-bands the whole page (iOS) / shows scrollbars while we pull.
+    if (e.cancelable) e.preventDefault();
     setPull(Math.min(MAX, Math.max(0, dy - 10) * 0.5));
-  }, { passive:true });
+  }, { passive:false });
 
   document.addEventListener('touchend', () => {
     if (!t) return;
