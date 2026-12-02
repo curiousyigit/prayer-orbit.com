@@ -1490,7 +1490,7 @@ svg.addEventListener('keydown', e => {
 /* =====================================================================
    "Install the app" hint
    A small bar at the bottom that is easy to ignore and easy to get rid of:
-   - ~15 s after load (so the app is seen first), once per page load
+   - right away on load (as soon as the browser allows installing), once per page load
    - never while a dialog / the location screen is showing, and never inside the installed app
    - "x" hides it for 14 days; a 2nd dismissal for 60 days; a 3rd one for good. Remembered in localStorage
    - Android / desktop Chrome, Edge, Samsung Internet: the real browser prompt (beforeinstallprompt)
@@ -1498,7 +1498,7 @@ svg.addEventListener('keydown', e => {
    Everywhere else (Firefox, desktop Safari) there is nothing to offer, so nothing is shown.
    ===================================================================== */
 const install = (() => {
-  const KEY = 'prayer-install', DAY = 864e5, DELAY = 15e3, COOLDOWN = [14, 60];   // days hidden after the 1st / 2nd dismissal
+  const KEY = 'prayer-install', DAY = 864e5, DELAY = 0, COOLDOWN = [14, 60];   // days hidden after the 1st / 2nd dismissal
   const box = $('#install'), dlg = $('#iosDlg');
   const ua = navigator.userAgent;
   const iPhone = /iphone|ipod/i.test(ua);
