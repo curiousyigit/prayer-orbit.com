@@ -1384,6 +1384,32 @@ function fitScale(){
   }
 }
 fitScale();
+
+// Short landscape screens (phones on their side): the header and details block must fit the screen, because a page that
+// can scroll is a page the OS can rubber-band (blank space above, scrollbar) when pulled down. app.css centres the block
+// and multiplies it by --s; this finds the --s (at most 1) at which it is exactly as tall as the room it has.
+const shortLand = matchMedia('(min-width:560px) and (orientation:landscape) and (max-height:560px)');
+const appEl = $('#app');
+function fitSide(){
+  if (!shortLand.matches || appEl.classList.contains('is-err')){ root.style.removeProperty('--s'); return; }
+  root.style.setProperty('--s', '1');                              // measure at natural size
+  const hd = appEl.querySelector('header'), lo = appEl.querySelector('.lower');
+  const cs = getComputedStyle(appEl);
+  const room = appEl.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const need = hd.getBoundingClientRect().height + lo.getBoundingClientRect().height + parseFloat(getComputedStyle(lo).marginTop);
+  const s = need > room ? clampN(Math.floor(room / need * 1000) / 1000 - 0.002, 0.4, 1) : 1;
+  root.style.setProperty('--s', String(s));
+}
+let sideQueued = 0;
+const queueSide = () => { if (!sideQueued) sideQueued = requestAnimationFrame(() => { sideQueued = 0; fitSide(); }); };
+fitSide();
+new MutationObserver(queueSide).observe(appEl, { childList:true, subtree:true, characterData:true });
+new MutationObserver(queueSide).observe(appEl, { attributes:true, subtree:true, attributeFilter:['class', 'hidden'] });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(queueSide);
+shortLand.addEventListener ? shortLand.addEventListener('change', queueSide) : shortLand.addListener(queueSide);
+addEventListener('resize', queueSide);
+addEventListener('orientationchange', queueSide);
+
 addEventListener('resize', fitScale);
 document.addEventListener('fullscreenchange', fitScale);
 document.addEventListener('webkitfullscreenchange', fitScale);

@@ -613,37 +613,27 @@
     .note{font-size:14.5px;padding:9px 14px}
   }
 
-  /* short landscape screens (e.g. 800x360): the dial gets the full height on the left and stays in view
-     while the header and details on the right scroll */
+  /* short landscape screens (e.g. 800x360): the dial takes the full height on the left, the header and details form one
+     block on the right, centred vertically. Nothing ever scrolls here (like portrait): if the block is taller than the
+     screen, app.js shrinks it with --s until it fits, so there is no scroller for the OS to rubber-band or to show a
+     scrollbar on when the page is pulled down. */
   @media (min-width:560px) and (orientation:landscape) and (max-height:560px){
+    body{overflow-y:hidden}
     .app{
-      height:auto; min-height:100%; max-width:900px;
-      grid-template-columns:minmax(0,1fr) minmax(300px,min(430px,62%));   /* the text column gives way a little on narrow screens so the dial keeps room */
-      grid-template-rows:auto 1fr;
-      grid-template-areas:"stage head" "stage lower";
-      column-gap:22px; align-content:start;
-    }
-    /* the notch / home bar eat into the screen sideways and at the bottom in landscape: keep the content clear of them */
-    .app{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
-    /* The dial is exactly as tall as the room between the app's own top and bottom padding (fixed body = viewport), so the
-       page only scrolls when the text column is really taller. A fixed "- 24px" overflowed by a few px with a home bar
-       inset, which made the page scrollable (and rubber-band on pull). */
-    .stage{position:sticky;top:max(10px,env(safe-area-inset-top));align-self:start;
-      --room:calc(100vh - max(10px,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)) - 1px);
-      height:var(--room);min-height:260px}
-    @supports (height:100dvh){
-      .stage{--room:calc(100dvh - max(10px,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)) - 1px)}
-    }
-    .lower{align-self:start}
-    /* header + details sit as one block, centred vertically against the clock; when they're taller than the
-       screen the empty rows collapse and the page scrolls as before */
-    .app:not(.is-err){
+      height:100%; min-height:0; max-width:900px;
+      /* the text column gives way a little on narrow screens so the dial keeps room; the notch / home bar eat into the
+         screen sideways and at the bottom in landscape, so the padding follows them */
+      grid-template-columns:minmax(0,1fr) minmax(300px,min(430px,62%));
       grid-template-rows:minmax(0,1fr) auto auto minmax(0,1fr);
       grid-template-areas:"stage ." "stage head" "stage lower" "stage .";
-      row-gap:0; align-content:normal;
+      column-gap:22px; row-gap:0; align-content:normal;
+      padding-left:max(14px,env(safe-area-inset-left)); padding-right:max(14px,env(safe-area-inset-right));
     }
-    .app:not(.is-err) .lower{margin-top:8px}
-    .err{grid-row:1 / -1;grid-column:1 / -1}
+    .stage{align-items:center;justify-content:center}
+    .lower{margin-top:8px}
+    .app:not(.is-err) header,.lower{zoom:var(--s,1)}
+    .app.is-err{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"head" "err"}
+    .app.is-err .err{grid-area:err}
   }
 
   /* ---------- full screen (About dialog): the buttons go away, a click anywhere brings them back ---------- */
