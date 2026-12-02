@@ -845,9 +845,15 @@ function renderCenter(now, cur){
   $('#csuf').setAttribute('y', CY+22);
 
   hand.style.transform = `rotate(${angleOf(now).toFixed(2)}deg)`;
-  const lane = LANES[cur ? LANE_OF[cur] : 'out'];
-  knob.setAttribute('cy', CY - lane.r);
-  hand.querySelectorAll('.hl').forEach(l => l.setAttribute('y2', CY - lane.r));   // hand ends at the knob
+  // The face is 12h but the day is 24h, so any ring could hold another prayer at this angle (after Fajr the
+  // outer ring is Maghrib's). So between prayers the hand stays short, in the gap between the centre disc and
+  // the rings, and only reaches out to a prayer's own ring while that prayer is active.
+  const idle = !cur;
+  const tipR = idle ? 57.5 : LANES[LANE_OF[cur]].r;
+  knob.setAttribute('cy', CY - tipR);
+  knob.setAttribute('r', idle ? 4 : 9);
+  knob.setAttribute('stroke-width', idle ? 2 : 3.5);
+  hand.querySelectorAll('.hl').forEach(l => l.setAttribute('y2', CY - tipR));   // hand ends at the knob
 }
 
 function cityToday(now){
