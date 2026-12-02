@@ -162,6 +162,64 @@
   </div>
 </dialog>
 
+<!-- "Install the app" hint: a small dismissible bar at the bottom, shown rarely (see the install section in app.js) -->
+<aside class="install" id="install" hidden aria-labelledby="insTitle">
+  <img class="iicon" src="icons/icon-192.png" alt="" width="44" height="44">
+  <div class="itxt"><b id="insTitle"></b><span id="insText"></span></div>
+  <button class="ibtn" id="insGo" type="button"></button>
+  <button class="iclose" id="insX" type="button">&times;</button>
+</aside>
+
+<!-- iPhone / iPad: Safari has no install prompt, so show the three taps with mock-ups of what the user will see. -->
+<dialog class="modal" id="iosDlg" aria-labelledby="guideTitle">
+  <div class="sheet ios">
+    <button class="mclose" id="iosClose" type="button" aria-label="Close">&times;</button>
+    <h2 id="guideTitle"></h2>
+    <p class="iosintro" id="iosIntro"></p>
+    <ol class="steps">
+      <li class="step">
+        <span class="snum" data-n="1"></span>
+        <div class="sbody">
+          <p id="iosS1"></p>
+          <p class="sub" id="iosS1Hint"></p>
+          <div class="mock mtool" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="dim"><path d="M9 5l7 7-7 7"/></svg>
+            <span class="pulse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3.5M8 7l4-4 4 4M7.5 10H7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-.5"/></svg></span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5v13"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3.5" width="12.5" height="12.5" rx="2.5"/><path d="M5.5 7.5A2.5 2.5 0 0 0 3.5 10v8.5A2.5 2.5 0 0 0 6 21h8.5a2.5 2.5 0 0 0 2.4-1.8"/></svg>
+          </div>
+        </div>
+      </li>
+      <li class="step">
+        <span class="snum" data-n="2"></span>
+        <div class="sbody">
+          <p id="iosS2"></p>
+          <div class="mock mlist" aria-hidden="true">
+            <div class="mrow skel"><span class="bar"></span></div>
+            <div class="mrow pulse"><span id="iosRow"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg></div>
+            <div class="mrow skel"><span class="bar short"></span></div>
+          </div>
+        </div>
+      </li>
+      <li class="step">
+        <span class="snum" data-n="3"></span>
+        <div class="sbody">
+          <p id="iosS3"></p>
+          <div class="mock madd" aria-hidden="true">
+            <div class="mhead"><span class="cancel" id="iosCancel"></span><span class="addb pulse" id="iosAdd"></span></div>
+            <div class="mapp">
+              <img src="icons/icon-192.png" alt="" width="48" height="48">
+              <span class="mname"><b id="iosName"></b><small dir="ltr">prayer-orbit.com</small></span>
+            </div>
+          </div>
+        </div>
+      </li>
+    </ol>
+    <button class="done" id="iosDone" type="button"></button>
+  </div>
+</dialog>
+
 <script src="version.js"></script>
 <script src="app.js"></script>
 <!-- Cloudflare Web Analytics -->

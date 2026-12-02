@@ -190,8 +190,16 @@ const I18N = {
     polarNote:'لا تشرق الشمس ولا تغرب بشكل معتاد عند هذا الخط من العرض، لذا حُسبت المواقيت على خط العرض 64°. راجع الجهة الرسمية في بلدك.',
     disclaimer:'مواقيت محسوبة وليست من تقويم رسمي، وقد تختلف ببضع دقائق عن مسجدك أو الجهة الرسمية في بلدك.',
     hijriNote:'التاريخ الهجري بحسب تقويم أم القرى، وقد يختلف بيوم عن الرؤية المحلية للهلال.',
-    privacy:'يُحفظ في متصفحك فقط (localStorage) المدينة التي اخترتها وإحداثيات موقعك إن استخدمت GPS. لا يُرسَل أي شيء إلى خادم. إذا أضفت الصفحة إلى المفضلة فقد يتضمن الرابط الإعدادات (وإحداثياتك إن كان موقعك مخصصًا).',
+    privacy:'يُحفظ في متصفحك فقط (localStorage) المدينة التي اخترتها وإحداثيات موقعك إن استخدمت GPS. لا يُرسَل أي شيء إلى خادم. إذا أضفت الصفحة إلى المفضلة فقد يتضمن الرابط الإعدادات (وإحداثياتك إن كان موقعك مخصصًا). كما يتذكر المتصفح إن أخفيت تلميح تثبيت التطبيق.',
     live:{ now: n => `حان وقت ${n}`, sel: (n,a,b) => `${n}، من ${a} إلى ${b}` },
+    install:{
+      title:'ثبّت التطبيق', textMobile:'افتحه من شاشتك الرئيسية بسرعة، ويعمل دون إنترنت.', textDesktop:'افتحه في نافذته الخاصة بسرعة، ويعمل دون إنترنت.',
+      btn:'تثبيت', how:'الطريقة', close:'إغلاق',
+      iosTitle:'تثبيت على الآيفون والآيباد', iosIntro:'أضف مدار الصلاة إلى الشاشة الرئيسية ليفتح كتطبيق بملء الشاشة ويعمل دون إنترنت.',
+      s1:'اضغط على زر المشاركة في شريط المتصفح', s1Pad:'اضغط على زر المشاركة أعلى الشاشة', s1Hint:'إن لم تجده فاضغط على «⋯» أولًا.',
+      s2:'مرّر للأسفل ثم اختر «إضافة إلى الشاشة الرئيسية»', row:'إضافة إلى الشاشة الرئيسية',
+      s3:'اضغط «إضافة»، وسيظهر التطبيق على شاشتك', add:'إضافة', cancel:'إلغاء', got:'فهمت',
+    },
     manualTitle:'إدخال الإحداثيات', manualText:'أدخل خط العرض وخط الطول والمنطقة الزمنية لأي مكان في العالم.', useGpsShort:'استخدام موقعي الحالي (GPS)',
     gps:{
       denied:{ title:'الوصول إلى الموقع محظور', text:'نحتاج إلى موقعك لحساب مواقيت الصلاة بدقة. يمكنك السماح بالوصول من إعدادات المتصفح، أو إدخال الإحداثيات يدويًا.',
@@ -236,8 +244,16 @@ const I18N = {
     polarNote:'The sun doesn\u2019t rise or set normally at this latitude, so times are calculated for latitude 64\u00b0. Check your local authority.',
     disclaimer:'Calculated times, not from an official timetable. They may differ by a few minutes from your local mosque or authority.',
     hijriNote:'The Hijri date follows the Umm al-Qura calendar and can differ by a day from local moon sighting.',
-    privacy:'Only this browser stores (in localStorage) the city you chose and, if you use GPS, your coordinates. Nothing is sent to a server. If you bookmark the page, the link may carry your settings (and your coordinates for a custom location).',
+    privacy:'Only this browser stores (in localStorage) the city you chose and, if you use GPS, your coordinates. Nothing is sent to a server. If you bookmark the page, the link may carry your settings (and your coordinates for a custom location). It also remembers if you dismissed the install hint.',
     live:{ now: n => `It is time for ${n}`, sel: (n,a,b) => `${n}, ${a} to ${b}` },
+    install:{
+      title:'Install the app', textMobile:'Open it from your home screen, and it works offline.', textDesktop:'Open it in its own window, and it works offline.',
+      btn:'Install', how:'How to', close:'Close',
+      iosTitle:'Install on iPhone & iPad', iosIntro:'Add Prayer Orbit to your Home Screen so it opens full screen like an app and works offline.',
+      s1:'Tap the Share button in the browser toolbar', s1Pad:'Tap the Share button at the top of the screen', s1Hint:'If you can\u2019t see it, tap \u201c\u22ef\u201d first.',
+      s2:'Scroll down and choose \u201cAdd to Home Screen\u201d', row:'Add to Home Screen',
+      s3:'Tap \u201cAdd\u201d. The app appears on your Home Screen', add:'Add', cancel:'Cancel', got:'Got it',
+    },
     manualTitle:'Enter coordinates', manualText:'Enter the latitude, longitude and time zone of any place in the world.', useGpsShort:'Use my GPS location',
     gps:{
       denied:{ title:'Location access is blocked', text:'We need your location to calculate accurate prayer times. You can allow access in your browser settings, or enter coordinates manually.',
@@ -1088,6 +1104,7 @@ function applyLang(){
   renderGpsError();
   $('#madhhab').innerHTML = Object.entries(MADHHABS).map(([k,v]) => `<option value="${k}"${k===state.madhhab?' selected':''}>${v[state.lang]}</option>`).join('');
   if (state.cycle) renderNotes();
+  install.render();
 }
 
 $('#lang').addEventListener('click', () => {
@@ -1119,7 +1136,8 @@ function closeDlg(d){
   if (d.close) d.close();
   else { d.removeAttribute('open'); $('#app').inert = false; d.dispatchEvent(new Event('close')); }
 }
-[$('#modal'), $('#settings')].forEach(d => {
+const anyDlg = () => !!document.querySelector('dialog[open]');
+[$('#modal'), $('#settings'), $('#iosDlg')].forEach(d => {
   d.addEventListener('click', e => { if (e.target === d) closeDlg(d); });                       // click on the backdrop
   d.addEventListener('close', () => { const o = openers.get(d); if (o && o.focus && o.isConnected) o.focus(); });
   if (!d.showModal) d.addEventListener('keydown', e => { if (e.key === 'Escape') closeDlg(d); });
@@ -1398,7 +1416,7 @@ const dirOf = dx => ((dx > 0) === (state.lang === 'ar')) ? 1 : -1;
 document.addEventListener('keydown', e => {
   if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;          // Alt+Left / Alt+Right are the browser's back / forward
   if (e.target.closest && e.target.closest('select, input, textarea, details')) return;
-  if (modal.open || settings.open) return;
+  if (anyDlg()) return;
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight'){
     const rtl = state.lang === 'ar';
     const dir = ((e.key === 'ArrowLeft') === rtl) ? 1 : -1;   // next prayer sits to the left in Arabic, right in English
@@ -1406,18 +1424,20 @@ document.addEventListener('keydown', e => {
   }
 });
 
-// ---- pull down from the top of the page to reload (native pull-to-refresh is off: overscroll-behavior:none) ----
+// ---- pull down from the top of the page to reload ----
+// The native one (and iOS rubber-banding) is off: the document can't scroll and overscroll-behavior is none (app.css),
+// so pulling never opens blank space above the page - only the round indicator moves.
 // A reload re-fetches the app (network first), re-reads the clock and quietly refreshes a saved GPS location.
 (() => {
   const ptr = $('#ptr');
   const TRIGGER = 56, MAX = 80;
   let t = null, busy = false;                  // t: { x, y, on } while a touch may become a pull
   const setPull = v => ptr.style.setProperty('--pull', v);
-  const atTop = () => (document.scrollingElement || document.documentElement).scrollTop <= 0;
+  const atTop = () => document.body.scrollTop <= 0;   // the body is the scroller (the document itself is locked, see app.css)
   const reset = () => { ptr.classList.add('snap'); setPull(0); t = null; };
 
   document.addEventListener('touchstart', e => {
-    if (busy || e.touches.length !== 1 || !atTop() || modal.open || settings.open) { t = null; return; }
+    if (busy || e.touches.length !== 1 || !atTop() || anyDlg()) { t = null; return; }
     if (e.target.closest && e.target.closest('input, select, textarea, .results')) { t = null; return; }
     ptr.classList.remove('snap');
     t = { x:e.touches[0].clientX, y:e.touches[0].clientY, on:false };
@@ -1462,6 +1482,108 @@ svg.addEventListener('keydown', e => {
   if (e.key !== 'Enter' && e.key !== ' ') return;
   const g = e.target.closest('.prayer'); if (g){ e.preventDefault(); choose(g.dataset.p); }
 });
+
+/* =====================================================================
+   "Install the app" hint
+   A small bar at the bottom that is easy to ignore and easy to get rid of:
+   - never on the first visit: only from the 2nd day the app is opened, ~12 s after load, once per page load
+   - never while a dialog / the location screen is showing, and never inside the installed app
+   - "x" hides it for 14 days; a 2nd dismissal for 60 days; a 3rd one for good. Remembered in localStorage
+   - Android / desktop Chrome, Edge, Samsung Internet: the real browser prompt (beforeinstallprompt)
+   - iPhone / iPad (Safari has no prompt): the button opens a dialog with the three taps drawn out
+   Everywhere else (Firefox, desktop Safari) there is nothing to offer, so nothing is shown.
+   ===================================================================== */
+const install = (() => {
+  const KEY = 'prayer-install', DAY = 864e5, DELAY = 12e3, COOLDOWN = [14, 60];   // days hidden after the 1st / 2nd dismissal
+  const box = $('#install'), dlg = $('#iosDlg');
+  const ua = navigator.userAgent;
+  const iPhone = /iphone|ipod/i.test(ua);
+  const ios = iPhone || /ipad/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);   // iPadOS poses as a Mac
+  const force = testParam('install');                                // localhost only: ?install=ios | ?install=native
+  const mode = force === 'ios' || (ios && force !== 'native') ? 'ios' : 'native';
+  const mobile = ios || /android|mobile/i.test(ua);
+  const standalone = () => navigator.standalone === true
+    || ['standalone', 'fullscreen', 'minimal-ui', 'window-controls-overlay'].some(m => matchMedia(`(display-mode: ${m})`).matches);
+
+  // { visits: distinct days the app was opened, day: last of them, dismissed: how often the hint was closed, at: when last }
+  const st = { visits:0, day:'', dismissed:0, at:0 };
+  try {
+    const o = JSON.parse(localStorage.getItem(KEY) || '{}') || {};
+    ['visits', 'dismissed', 'at'].forEach(k => { if (Number.isFinite(o[k]) && o[k] > 0) st[k] = o[k]; });
+    if (typeof o.day === 'string') st.day = o.day.slice(0, 10);
+  } catch(e){}
+  const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(e){} };
+  const today = new Date().toISOString().slice(0, 10);
+  if (st.day !== today){ st.day = today; st.visits++; persist(); }
+
+  let deferred = force === 'native' ? { prompt(){}, userChoice:Promise.resolve({ outcome:'dismissed' }) } : null;
+  let shown = false, timer = 0;
+  const readyAt = Date.now() + (force ? 0 : DELAY);
+
+  const eligible = () => {
+    if (force) return true;
+    if (standalone() || st.visits < 2) return false;
+    if (st.dismissed === 0) return true;
+    return st.dismissed <= COOLDOWN.length && Date.now() - st.at > COOLDOWN[st.dismissed - 1] * DAY;
+  };
+  const later = ms => { clearTimeout(timer); timer = setTimeout(tryShow, ms); };
+  function tryShow(){
+    if (shown || (mode === 'native' && !deferred) || !eligible()) return;
+    const wait = readyAt - Date.now();
+    if (wait > 0) return later(wait);
+    if (document.hidden || anyDlg() || !errBox.hidden) return later(10e3);   // not now: look again in a moment
+    render();
+    box.hidden = false; shown = true;
+  }
+  const hide = () => { box.hidden = true; shown = false; };
+  const dismiss = () => { st.dismissed++; st.at = Date.now(); persist(); hide(); };
+
+  function render(){
+    const t = T().install;
+    $('#insTitle').textContent = t.title;
+    $('#insText').textContent = mobile ? t.textMobile : t.textDesktop;
+    $('#insGo').textContent = mode === 'ios' ? t.how : t.btn;
+    $('#insX').setAttribute('aria-label', t.close);
+    $('#iosClose').setAttribute('aria-label', t.close);
+    $('#guideTitle').textContent = t.iosTitle;
+    $('#iosIntro').textContent = t.iosIntro;
+    $('#iosS1').textContent = iPhone || !ios ? t.s1 : t.s1Pad;
+    $('#iosS1Hint').textContent = t.s1Hint;
+    $('#iosS2').textContent = t.s2;
+    $('#iosRow').textContent = t.row;
+    $('#iosS3').textContent = t.s3;
+    $('#iosCancel').textContent = t.cancel;
+    $('#iosAdd').textContent = t.add;
+    $('#iosName').textContent = T().title;
+    $('#iosDone').textContent = t.got;
+    dlg.querySelectorAll('.snum').forEach(n => { n.textContent = num(n.dataset.n); });
+  }
+
+  $('#insX').addEventListener('click', dismiss);
+  $('#insGo').addEventListener('click', async () => {
+    if (mode === 'ios'){                       // they are about to do it (or not): count it as seen, then show the steps
+      dismiss(); render(); openDlg(dlg, $('#insGo')); return;
+    }
+    const ev = deferred; deferred = null; hide();
+    if (!ev) return;
+    try {
+      ev.prompt();
+      if ((await ev.userChoice).outcome !== 'accepted') dismiss();
+    } catch(e){}
+  });
+  $('#iosClose').addEventListener('click', () => closeDlg(dlg));
+  $('#iosDone').addEventListener('click', () => closeDlg(dlg));
+
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();                        // keep the browser's own mini-bar away; we offer it ourselves, later and politely
+    deferred = e;
+    tryShow();
+  });
+  window.addEventListener('appinstalled', () => { deferred = null; hide(); });
+
+  later(Math.max(0, readyAt - Date.now()));
+  return { render };
+})();
 
 applyLang();
 recompute();
@@ -1531,7 +1653,7 @@ document.addEventListener('keydown', e => {
   if (!e.ctrlKey || e.altKey || e.metaKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
   const t = e.target;
   if (t && t.closest && t.closest('input,textarea,select,[contenteditable]')) return;   // keep word-jumping in text fields
-  if ($('#modal').open || $('#settings').open) return;
+  if (anyDlg()) return;
   e.preventDefault();
   const step = e.shiftKey ? 24*H : 5*MIN;
   demoShift += e.key === 'ArrowRight' ? step : -step;

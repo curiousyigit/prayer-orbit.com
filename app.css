@@ -15,10 +15,15 @@
     --c:#5b7cfa;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{height:100%;margin:0;overscroll-behavior:none}
-  /* the swiped card slides sideways past the viewport edge; clip that so no scrollbars flash up mid-swipe */
-  html{overflow-x:hidden}
-  body{overflow-x:clip}
+  /* The document itself never scrolls, so the OS has nothing to rubber-band (iOS) or pull-to-refresh (Android) and
+     no blank space can open above the page. The body is pinned to the viewport and is the one scroller: it only
+     scrolls when the layout's minimum height doesn't fit (tiny screens, big system text, short landscape).
+     Our own pull-to-refresh (app.js) takes over the gesture. */
+  html{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+  body{
+    position:fixed;inset:0;margin:0;
+    overflow-x:clip;overflow-y:auto;overscroll-behavior:none;  /* clip: the swiped card slides past the edge without scrollbars */
+  }
   button,select,input,summary{font-family:inherit}
   :focus-visible{outline:2px solid #fff;outline-offset:2px}
   .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
@@ -36,7 +41,7 @@
      The page fits the screen when it can; on very small screens, large system text or a short landscape
      phone it keeps a minimum height and the page scrolls instead of clipping. */
   .app{
-    height:100vh; height:100dvh; min-height:660px;
+    height:100%; min-height:660px;
     max-width:520px; margin:0 auto;
     padding:max(10px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom));
     display:grid;
@@ -380,6 +385,69 @@
   details.adv[open] summary{color:var(--tx)}
   details.adv .pick{margin-bottom:10px}
 
+  /* ---------- "install the app" hint ---------- */
+  .install{
+    position:fixed;z-index:40;inset-inline:0;margin-inline:auto;width:min(calc(100% - 24px),460px);
+    bottom:max(12px,env(safe-area-inset-bottom));
+    display:flex;align-items:center;gap:10px;padding:9px 8px 9px 12px;padding-inline:12px 8px;
+    background:linear-gradient(180deg,#1a2347,#111936);border:1.5px solid var(--line);border-radius:20px;
+    box-shadow:0 14px 40px rgba(0,0,0,.5);animation:ipop .35s cubic-bezier(.2,.8,.2,1);
+  }
+  .install[hidden]{display:none}
+  @keyframes ipop{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+  .iicon{flex:none;width:44px;height:44px;border-radius:11px;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+  .itxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+  .itxt b{font-size:15px;line-height:1.3;font-weight:800}
+  .itxt span{font-size:12.5px;line-height:1.4;font-weight:500;color:var(--mut)}
+  .ibtn{
+    flex:none;min-height:38px;padding:0 14px;border:0;border-radius:12px;cursor:pointer;
+    background:#fff;color:#0a1020;font:800 14.5px/1 'Cairo',system-ui,sans-serif;
+  }
+  .ibtn:hover{background:#e6ebff}
+  .iclose{
+    flex:none;width:32px;height:32px;border-radius:50%;border:0;cursor:pointer;
+    background:rgba(255,255,255,.1);color:var(--tx);font:700 20px/1 system-ui,sans-serif;
+  }
+  .iclose:hover{background:rgba(255,255,255,.2)}
+
+  /* iPhone / iPad steps: small mock-ups of the Safari toolbar, the share sheet and the "Add" screen */
+  .sheet.ios{width:min(100%,400px);padding:56px 20px 22px;text-align:start}
+  .sheet.ios h2{margin:0 0 8px;font-size:22px;text-align:center}
+  .sheet .iosintro{margin:0 0 16px;font-size:14.5px;font-weight:500;line-height:1.6;text-align:center}
+  .steps{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-direction:column;gap:16px}
+  .step{display:flex;align-items:flex-start;gap:12px}
+  .snum{
+    flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;
+    background:#fff;color:#0a1020;font:800 15px/1 'Cairo',system-ui,sans-serif;
+  }
+  .sbody{flex:1;min-width:0}
+  .sheet .sbody p{margin:2px 0 0;font-size:16px;font-weight:700;line-height:1.5;color:var(--tx)}
+  .sheet .sbody p.sub{font-size:13px;font-weight:500;color:var(--mut)}
+  .sheet .sbody p.sub:empty{display:none}
+  .mock{margin-top:10px;border-radius:14px;background:#f2f3f8;color:#1c1c1e;overflow:hidden;font:600 14px/1.3 'Cairo',system-ui,sans-serif}
+  .mock svg{width:24px;height:24px;flex:none}
+  .mtool{display:flex;align-items:center;justify-content:space-around;padding:9px 6px;direction:ltr;color:#2f7bf6}
+  .mtool .dim{opacity:.35}
+  .pulse{
+    display:grid;place-items:center;border-radius:12px;box-shadow:0 0 0 2px #5b7cfa,0 0 0 0 rgba(91,124,250,.55);
+    animation:ihl 1.8s ease-out infinite;
+  }
+  .mtool .pulse{width:42px;height:42px}
+  @keyframes ihl{to{box-shadow:0 0 0 2px #5b7cfa,0 0 0 10px rgba(91,124,250,0)}}
+  .mlist{padding:8px;display:flex;flex-direction:column;gap:6px}
+  .mrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;background:#fff;min-height:42px}
+  .mrow.pulse{color:#1c1c1e}
+  .mrow.skel .bar{display:block;height:8px;width:55%;border-radius:4px;background:#d6d8e2}
+  .mrow.skel .bar.short{width:38%}
+  .madd{padding-bottom:12px}
+  .mhead{display:flex;align-items:center;justify-content:space-between;padding:10px 12px}
+  .mhead .cancel{color:#2f7bf6;font-weight:500}
+  .mhead .addb{padding:3px 14px;color:#2f7bf6;font-weight:800;border-radius:10px}
+  .mapp{display:flex;align-items:center;gap:12px;margin:2px 12px 0;padding:10px 12px;border-radius:12px;background:#fff}
+  .mapp img{flex:none;width:48px;height:48px;border-radius:11px}
+  .mname{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .mname small{font-size:12.5px;font-weight:500;color:#8a8a8e}
+
   /* ---------- pull to refresh ---------- */
   .ptr{
     --pull:0;position:fixed;z-index:50;top:max(8px,env(safe-area-inset-top));left:50%;
@@ -411,6 +479,7 @@
     .pbtn .tm small{display:none}
   }
   @media (prefers-reduced-motion:reduce){
+    .install,.pulse{animation:none}
     *{transition:none !important}
   }
 
@@ -418,14 +487,14 @@
      while the header and details on the right scroll */
   @media (min-width:560px) and (orientation:landscape) and (max-height:560px){
     .app{
-      height:auto; min-height:100vh; min-height:100dvh; max-width:900px;
+      height:auto; min-height:100%; max-width:900px;
       grid-template-columns:minmax(0,1fr) minmax(300px,430px);
       grid-template-rows:auto 1fr;
       grid-template-areas:"stage head" "stage lower";
       column-gap:22px; align-content:start;
     }
     .stage{position:sticky;top:max(10px,env(safe-area-inset-top));align-self:start;
-      height:calc(100vh - 24px);height:calc(100dvh - 24px);min-height:260px}
+      height:calc(100vh - 24px);height:calc(100dvh - 24px);min-height:260px}   /* fixed body = viewport, so this still matches */
     .lower{align-self:start}
     .err{grid-row:1 / -1;grid-column:1 / -1}
   }
