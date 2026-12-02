@@ -63,6 +63,9 @@
         <button id="info" class="hbtn" type="button" aria-haspopup="dialog">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r=".6" fill="currentColor"/></svg>
         </button>
+        <button id="fullBtn" class="hbtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/></svg>
+        </button>
         <button id="instBtn" class="hbtn" type="button" aria-haspopup="dialog" hidden>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></svg>
         </button>
@@ -126,9 +129,13 @@
     <p class="who" id="mBy"></p>
     <a class="mail" id="mMail" hidden></a>
     <p class="who ded" id="mDedication"></p>
+    <button class="ebtn mact mfull" id="mFull" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/></svg>
+      <span class="btxt"><span id="mFullT"></span><small id="mFullH"></small></span>
+    </button>
+    <button class="ebtn mact" id="mInstall" type="button" hidden></button>
     <p class="fine" id="mDisclaimer"></p>
     <p class="fine" id="mPrivacy"></p>
-    <button class="ebtn minstall" id="mInstall" type="button" hidden></button>
     <div class="ver" id="mVer"></div>
   </div>
 </dialog>
@@ -137,18 +144,28 @@
   <div class="sheet form">
     <button class="mclose" id="sClose" type="button" aria-label="Close" autofocus>&times;</button>
     <h2 id="sTitle"></h2>
-    <div class="pick inp"><label id="lblSearch" for="cSearch"></label><input id="cSearch" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search"></div>
-    <ul class="results" id="cResults" hidden></ul>
-    <div class="pick"><label id="lblMCity" for="mCity"></label><select id="mCity"></select></div>
-    <div class="locacts">
-      <button class="ebtn" id="sRefresh" type="button"></button>
-      <button class="ebtn" id="sManual" type="button"></button>
+    <div class="modes" id="modes" role="radiogroup">
+      <button type="button" role="radio" id="modeCity" aria-checked="true"></button>
+      <button type="button" role="radio" id="modeLoc" aria-checked="false"></button>
+    </div>
+    <div class="pane" id="paneCity">
+      <div class="pick inp"><label id="lblSearch" for="cSearch"></label><input id="cSearch" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search"></div>
+      <ul class="results" id="cResults" hidden></ul>
+      <div class="pick"><label id="lblMCity" for="mCity"></label><select id="mCity"></select></div>
+    </div>
+    <div class="pane" id="paneLoc" hidden>
+      <div class="pick ro"><label id="lblPlace"></label><span class="roval" id="mPlace"></span></div>
+      <div class="locacts">
+        <button class="ebtn" id="sRefresh" type="button"></button>
+        <button class="ebtn" id="sManual" type="button"></button>
+      </div>
     </div>
     <div class="pick ro"><label id="lblTz"></label><span class="roval" id="mTz"></span></div>
     <div class="pick"><label id="lblMMethod" for="mMethod"></label><select id="mMethod"></select></div>
     <div class="pick"><label id="lblMadhhab" for="madhhab"></label><select id="madhhab"></select></div>
     <details class="adv" id="adv">
       <summary id="sAdv"></summary>
+      <div class="pick"><label id="lblAsr" for="mAsr"></label><select id="mAsr"></select></div>
       <div class="pick"><label id="lblHl" for="mHl"></label><select id="mHl"></select></div>
       <div class="pick"><label id="lblDigits" for="mDigits"></label><select id="mDigits"></select></div>
     </details>
@@ -156,6 +173,19 @@
     <p class="fine" id="sDisclaimer"></p>
     <p class="fine" id="sPrivacy"></p>
     <button class="done" id="sDone" type="button"></button>
+  </div>
+</dialog>
+
+<dialog class="modal" id="fqDlg" aria-labelledby="fqTitle">
+  <div class="sheet fiqh" id="fqSheet">
+    <button class="mclose" id="fqClose" type="button" aria-label="Close" autofocus>&times;</button>
+    <h2 id="fqTitle"></h2>
+    <p class="fqsub" id="fqSub"></p>
+    <div class="fqlist" id="fqList"></div>
+    <div class="fqnote" id="fqExtra" hidden></div>
+    <p class="fine" id="fqNote"></p>
+    <p class="fine" id="fqDisc"></p>
+    <button class="done" id="fqDone" type="button"></button>
   </div>
 </dialog>
 
@@ -228,6 +258,7 @@
 </dialog>
 
 <script src="version.js"></script>
+<script src="fiqh.js"></script>
 <script src="app.js"></script>
 <!-- Cloudflare Web Analytics -->
 <script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "b293bb043f44473a8281df30baa4cf06"}'></script>

@@ -13,7 +13,11 @@
     --tx:#f1f4ff;
     --mut:#aab4d6;
     --c:#5b7cfa;
+    --z:1;     /* page scale: 1 on phones and laptops, larger on tablets, big monitors and wall displays (set by app.js) */
   }
+  /* The layout is built in CSS pixels. On big screens the whole page (and the dialogs) is scaled up to fill the
+     screen, so a wall display shows the same sharp, balanced picture as a laptop, only bigger. */
+  .app,.sheet,.install{zoom:var(--z)}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   /* The document itself never scrolls, so the OS has nothing to rubber-band (iOS) or pull-to-refresh (Android) and
      no blank space can open above the page. The body is pinned to the viewport and is the one scroller: it only
@@ -55,15 +59,22 @@
   .lower{grid-area:lower;min-width:0;display:flex;flex-direction:column;gap:8px}
   #card{min-width:0}
 
-  @media (min-width:700px) and (orientation:landscape){
+  /* Tablets, laptops and big monitors in landscape: the clock takes the whole left side at full height, and the
+     title, date, buttons and prayer details form one calm column on the right, centred vertically. */
+  @media (min-width:700px) and (orientation:landscape) and (min-height:561px){
     .app{
-      max-width:1020px; min-height:600px;
-      grid-template-columns:minmax(0,1fr) minmax(340px,440px);
-      grid-template-rows:auto minmax(0,1fr);
-      grid-template-areas:"head head" "stage lower";
-      column-gap:28px; align-content:stretch;
+      max-width:1500px; min-height:540px;
+      padding:max(14px,env(safe-area-inset-top)) max(28px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(28px,env(safe-area-inset-left));
+      grid-template-columns:minmax(0,1fr) minmax(0,1fr);   /* clock and text always share the width 50/50 */
+      grid-template-rows:minmax(0,1fr) auto auto minmax(0,1fr);
+      grid-template-areas:"stage ." "stage head" "stage lower" "stage .";
+      column-gap:36px; row-gap:0;
     }
-    .lower{align-self:end}
+    .stage{align-items:center;justify-content:center}
+    .lower{margin-top:22px}                 /* the only gap in the text column (row-gap would also count the two empty rows) */
+    /* with the location screen showing there is no clock: the header stays on top, the message below */
+    .app.is-err{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"head" "err"}
+    .app.is-err .err{grid-area:err}
   }
 
   /* ---------- header ---------- */
@@ -139,7 +150,49 @@
   .sheet.about .ded .lbl{line-height:1.5}
   .sheet.about .ded b{font-size:18px;font-weight:600;color:#e9e4d4}
   .sheet.about .ver{margin-top:22px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;font-weight:500;color:rgba(170,180,214,.7)}
-  .sheet.about .minstall{margin-top:20px}
+  .sheet.about .mact{margin-top:10px;min-height:56px}
+  .sheet.about .mfull{margin-top:20px}
+  .sheet.about .mact + .fine{margin-top:18px}
+  .mact .btxt{display:flex;flex-direction:column;align-items:flex-start;text-align:start;gap:1px;min-width:0}
+  .mact .btxt small{font-size:12.5px;font-weight:500;line-height:1.35;color:var(--mut)}
+  /* positions of the schools (the (i) button on the details card) */
+  #fqDlg{--c:#5b7cfa;--ink:#fff}                  /* the prayer's colour; app.js sets it per prayer */
+  .sheet.fiqh{width:min(100%,470px);padding:22px 16px 18px;text-align:start;display:flex;flex-direction:column;gap:10px}
+  .sheet.fiqh > *{flex-shrink:0}
+  .sheet.fiqh h2{display:flex;align-items:center;gap:10px;margin:0;padding-inline-end:48px;font-size:23px}
+  .sheet.fiqh .fqsub{margin:-4px 0 4px;font-size:14px;font-weight:500;color:var(--mut)}
+  .fqlist{display:flex;flex-direction:column;gap:10px}
+  .fqs{
+    border:1.5px solid var(--line);border-inline-start:4px solid rgba(255,255,255,.22);border-radius:18px;
+    background:rgba(255,255,255,.04);padding:10px 14px 6px;
+  }
+  .fqs.mine{
+    border-color:var(--c);
+    border-color:color-mix(in srgb,var(--c) 75%,transparent);
+    background:color-mix(in srgb,var(--c) 11%,rgba(255,255,255,.04));
+    box-shadow:0 0 22px color-mix(in srgb,var(--c) 14%,transparent);
+  }
+  .fqh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+  .fqs h3{margin:0;font-size:17.5px;font-weight:800;line-height:1.4}
+  .fqtag{flex:none;padding:1px 10px;border-radius:99px;background:var(--c);color:var(--ink);font-size:12px;font-weight:800;line-height:1.7}
+  .fqs dl{margin:0}
+  .fqr{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.6}
+  .fqr dt{display:flex;align-items:flex-start;gap:4px;font-weight:700;color:var(--mut)}
+  .fqr dd{margin:0;font-weight:500;color:var(--tx)}
+  .fqr.best{
+    margin-inline:-8px;padding-inline:8px;border-radius:12px;border-top-color:transparent;
+    background:rgba(255,255,255,.06);
+    background:color-mix(in srgb,var(--c) 15%,transparent);
+  }
+  .fqr.best + .fqr, .fqr + .fqr.best{border-top-color:transparent}
+  .fqr.best dt{color:var(--tx)}
+  .fqr.best dt svg{flex:none;width:14px;height:14px;margin-top:5px;color:var(--c)}
+  .fqr.best dd{font-weight:700}
+  .fqnote{padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.05);border:1px dashed var(--line);font-size:13.5px;line-height:1.65;font-weight:500;color:var(--tx)}
+  .fqnote[hidden]{display:none}
+  .fqnote b{display:block;margin-bottom:2px;font-weight:800}
+  .sheet.fiqh .fine{margin:2px 0 0}
+  .sheet.fiqh .done{margin-top:6px}
   .steps[hidden]{display:none}
   .mclose{
     position:absolute;top:10px;inset-inline-end:10px;width:40px;height:40px;border-radius:50%;
@@ -179,6 +232,16 @@
   .ctop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:3px}
   .cname{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:800;line-height:1.2;flex:none}
   .dot{width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 12px var(--c);flex:none}
+  /* small (i) next to the prayer's name: opens what the schools say about this prayer's time */
+  .cinfo{
+    position:relative;flex:none;width:26px;height:26px;margin-inline-start:2px;padding:0;border-radius:50%;
+    display:grid;place-items:center;border:1.5px solid var(--line);background:rgba(255,255,255,.07);color:var(--mut);
+    cursor:pointer;transition:background .15s,color .15s,transform .1s;
+  }
+  .cinfo::after{content:"";position:absolute;inset:-9px}      /* a thumb-sized hit area around the small button */
+  .cinfo svg{width:16px;height:16px;pointer-events:none}
+  .cinfo:hover{background:rgba(255,255,255,.16);color:var(--tx)}
+  .cinfo:active{transform:scale(.92)}
   .status{font-size:clamp(12px,3.5vw,14.5px);font-weight:700;color:var(--c);text-align:end;line-height:1.2;white-space:nowrap;min-width:0}
   .rows{display:flex;flex-direction:column}
   .row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:30px}
@@ -374,6 +437,15 @@
   .nojs{margin:0;padding:24px;text-align:center;font-size:18px;line-height:1.7}
 
   /* ---------- extra settings ---------- */
+  .modes{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1.5px solid var(--line);border-radius:18px;background:rgba(0,0,0,.2)}
+  .modes button{
+    border:0;border-radius:14px;padding:9px 10px;cursor:pointer;background:none;color:var(--mut);
+    font:800 16px/1.4 'Cairo',system-ui,sans-serif;
+  }
+  .modes button:hover{color:var(--tx)}
+  .modes button[aria-checked="true"]{background:#fff;color:#0a1020}
+  .pane{display:flex;flex-direction:column;gap:12px}
+  .pane[hidden]{display:none}
   .locacts{display:flex;flex-wrap:wrap;gap:8px}
   .locacts .ebtn{flex:1 1 150px;min-height:44px;font-size:15px}
   .sheet.form > *{flex-shrink:0}
@@ -470,7 +542,7 @@
   @keyframes ptrspin{to{transform:rotate(360deg)}}
 
   /* small phones: tighten a bit so nothing scrolls */
-  @media (max-height:700px){
+  @media (max-height:700px) and (max-width:699px), (max-height:560px){
     .app{gap:6px;min-height:620px}
     h1{font-size:20px}
     #card{padding:9px 14px 8px}
@@ -483,6 +555,12 @@
     .rs{display:none}
     .row{min-height:27px}
   }
+  @media (max-width:400px){
+    .hbtns{gap:4px}
+    .hbtn{width:32px;height:32px;border-radius:11px}
+    .hbtn svg{width:18px;height:18px}
+    h1{font-size:20px}
+  }
   @media (max-width:360px){
     .pbtn .pn{font-size:11.5px}
     .pbtn .tm small{display:none}
@@ -490,6 +568,44 @@
   @media (prefers-reduced-motion:reduce){
     .install,.pulse{animation:none}
     *{transition:none !important}
+  }
+
+  /* the same landscape layout: bigger type and controls (after the base rules above, so they win) */
+  @media (min-width:700px) and (orientation:landscape) and (min-height:561px){
+    h1{font-size:28px}
+    .date{font-size:17px}
+    .hijri{font-size:16px}
+    .today{font-size:14px}
+    .locrow{margin-top:6px;padding-top:6px}
+    .hbtns{gap:5px}
+    .hbtn{width:36px;height:36px;border-radius:12px}
+    .hbtn svg{width:20px;height:20px}
+
+    #card{padding:18px 22px 14px;border-radius:26px}
+    .ctop{margin-bottom:6px}
+    .cname{font-size:25px;gap:10px}
+    .dot{width:14px;height:14px}
+    .cinfo{width:30px;height:30px}
+    .cinfo svg{width:18px;height:18px}
+    .status{font-size:17px}
+    .row{min-height:46px}
+    .sw{width:17px;height:17px}
+    .rt{font-size:17px}
+    .rs{font-size:13px}
+    .rv{font-size:20px}
+    .rv .arrow{font-size:15px}
+    .tm small{font-size:12px}
+    .slider{margin:14px 14px 4px;height:22px}
+    .thumb{width:32px;height:32px;margin-top:-16px;margin-inline-start:-16px}
+    .cap{margin-top:8px;font-size:15px}
+
+    .lower{gap:12px}
+    .strip{gap:9px}
+    .pbtn{padding:10px 4px 8px;border-radius:16px;gap:2px}
+    .pbtn .pn{font-size:15px}
+    .pbtn .pt{font-size:19px}
+    .pbtn .tm small{font-size:11px}
+    .note{font-size:14.5px;padding:9px 14px}
   }
 
   /* short landscape screens (e.g. 800x360): the dial gets the full height on the left and stays in view
@@ -506,4 +622,18 @@
       height:calc(100vh - 24px);height:calc(100dvh - 24px);min-height:260px}   /* fixed body = viewport, so this still matches */
     .lower{align-self:start}
     .err{grid-row:1 / -1;grid-column:1 / -1}
+  }
+
+  /* ---------- full screen (About dialog): the buttons go away, a click anywhere brings them back ---------- */
+  /* the only difference from the normal view: the controls are invisible but keep their space, so nothing moves or resizes */
+  html.kiosk .hbtns,html.kiosk .today,html.kiosk .cinfo{visibility:hidden}
+  html.kiosk .install,html.kiosk .ptr{display:none !important}      /* floating, so they take no space anyway */
+  html.kiosk,html.kiosk *{cursor:pointer}      /* iOS only delivers a click on bare areas of the page when it looks clickable */
+  @media (hover:hover){
+    html.kiosk:not(.moved),html.kiosk:not(.moved) *{cursor:none}    /* no mouse arrow sitting on a wall display; moving the mouse shows it */
+  }
+  /* landscape: the text column is scaled up to fill what the clock leaves (--k from app.js): fonts, spacing, the card
+     and the strip all grow together, the same in the normal view and in full screen. */
+  @media (min-width:700px) and (orientation:landscape) and (min-height:561px){
+    .app:not(.is-err) header,.lower{zoom:var(--k,1.15)}
   }

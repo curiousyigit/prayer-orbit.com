@@ -11,11 +11,14 @@ const HURRY_MS = 30*MIN;   // "Hurry up!" warning in the last 30 minutes of a pr
 const has = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);   // own keys only: "constructor" is not a language / city / method
 
 // Every city has a default calculation method (a key of METHODS below) and a default school.
-// Asr is the one prayer the school changes: 2x shadow (Hanafi) is about an hour later than 1x, and every
-// official timetable in the Arab world, Turkey (Diyanet) and South-East Asia uses 1x.
-const SCHOOL = { h:'hanafi', s:'shafii', m:'maliki', b:'hanbali', j:'jafari' };
+// The school changes Asr (2x shadow for Hanafi is about an hour later than 1x; every official timetable in the Arab
+// world, Turkey (Diyanet) and South-East Asia uses 1x) and where the "preferred" part of Asr / Isha ends.
+// A city only gets a school where one clearly dominates; a mixed or non-Sunni/Shia-majority place gets 'g' (general):
+// the widely published timetable rules, without claiming a school for the user.
+// A 9th value (1 or 2) overrides the Asr shadow for the place: Turkey is Hanafi but Diyanet publishes the 1x Asr.
+const SCHOOL = { h:'hanafi', s:'shafii', m:'maliki', b:'hanbali', j:'jafari', g:'general' };
 const CITY_ROWS = [
-  // key, English, Arabic, lat, lng, time zone, method, school (h/s/m/b/j)
+  // key, English, Arabic, lat, lng, time zone, method, school (h/s/m/b/j/g), [Asr shadow]
   ['makkah','Makkah','مكة المكرمة',21.4225,39.8262,'Asia/Riyadh','ummalqura','b'],
   ['madinah','Madinah','المدينة المنورة',24.4672,39.6111,'Asia/Riyadh','ummalqura','b'],
   ['jeddah','Jeddah','جدة',21.5433,39.1728,'Asia/Riyadh','ummalqura','b'],
@@ -29,15 +32,15 @@ const CITY_ROWS = [
   ['sharjah','Sharjah','الشارقة',25.3463,55.4209,'Asia/Dubai','dubai','m'],
   ['kuwait','Kuwait City','مدينة الكويت',29.3759,47.9774,'Asia/Kuwait','kuwait','m'],
   ['doha','Doha','الدوحة',25.2854,51.5310,'Asia/Qatar','qatar','b'],
-  ['manama','Manama','المنامة',26.2285,50.5860,'Asia/Bahrain','gulf','s'],
-  ['muscat','Muscat','مسقط',23.5880,58.3829,'Asia/Muscat','gulf','s'],
-  ['sanaa','Sanaa','صنعاء',15.3694,44.1910,'Asia/Aden','ummalqura','s'],
-  ['baghdad','Baghdad','بغداد',33.3152,44.3661,'Asia/Baghdad','mwl','s'],
-  ['damascus','Damascus','دمشق',33.5138,36.2765,'Asia/Damascus','mwl','s'],
-  ['beirut','Beirut','بيروت',33.8938,35.5018,'Asia/Beirut','mwl','s'],
+  ['manama','Manama','المنامة',26.2285,50.5860,'Asia/Bahrain','gulf','g'],
+  ['muscat','Muscat','مسقط',23.5880,58.3829,'Asia/Muscat','gulf','g'],
+  ['sanaa','Sanaa','صنعاء',15.3694,44.1910,'Asia/Aden','ummalqura','g'],
+  ['baghdad','Baghdad','بغداد',33.3152,44.3661,'Asia/Baghdad','mwl','g'],
+  ['damascus','Damascus','دمشق',33.5138,36.2765,'Asia/Damascus','mwl','g'],
+  ['beirut','Beirut','بيروت',33.8938,35.5018,'Asia/Beirut','mwl','g'],
   ['jerusalem','Jerusalem','القدس',31.7683,35.2137,'Asia/Jerusalem','jordan','s'],
   ['gaza','Gaza','غزة',31.5017,34.4668,'Asia/Gaza','jordan','s'],
-  ['amman','Amman','عمّان',31.9454,35.9284,'Asia/Amman','jordan','s'],
+  ['amman','Amman','عمّان',31.9454,35.9284,'Asia/Amman','jordan','g'],
   ['cairo','Cairo','القاهرة',30.0444,31.2357,'Africa/Cairo','egypt','s'],
   ['alexandria','Alexandria','الإسكندرية',31.2001,29.9187,'Africa/Cairo','egypt','s'],
   ['khartoum','Khartoum','الخرطوم',15.5007,32.5599,'Africa/Khartoum','mwl','m'],
@@ -54,10 +57,10 @@ const CITY_ROWS = [
   ['nairobi','Nairobi','نيروبي',-1.2921,36.8219,'Africa/Nairobi','mwl','s'],
   ['daressalaam','Dar es Salaam','دار السلام',-6.7924,39.2083,'Africa/Dar_es_Salaam','mwl','s'],
   ['capetown','Cape Town','كيب تاون',-33.9249,18.4241,'Africa/Johannesburg','mwl','s'],
-  ['johannesburg','Johannesburg','جوهانسبرغ',-26.2041,28.0473,'Africa/Johannesburg','mwl','s'],
-  ['istanbul','Istanbul','إسطنبول',41.0082,28.9784,'Europe/Istanbul','turkey','s'],
-  ['ankara','Ankara','أنقرة',39.9334,32.8597,'Europe/Istanbul','turkey','s'],
-  ['izmir','Izmir','إزمير',38.4237,27.1428,'Europe/Istanbul','turkey','s'],
+  ['johannesburg','Johannesburg','جوهانسبرغ',-26.2041,28.0473,'Africa/Johannesburg','mwl','g'],
+  ['istanbul','Istanbul','إسطنبول',41.0082,28.9784,'Europe/Istanbul','turkey','h',1],
+  ['ankara','Ankara','أنقرة',39.9334,32.8597,'Europe/Istanbul','turkey','h',1],
+  ['izmir','Izmir','إزمير',38.4237,27.1428,'Europe/Istanbul','turkey','h',1],
   ['tehran','Tehran','طهران',35.6892,51.3890,'Asia/Tehran','tehran','j'],
   ['mashhad','Mashhad','مشهد',36.2605,59.6168,'Asia/Tehran','tehran','j'],
   ['qom','Qom','قم',34.6416,50.8746,'Asia/Tehran','jafari','j'],
@@ -75,48 +78,61 @@ const CITY_ROWS = [
   ['makassar','Makassar','ماكاسار',-5.1477,119.4327,'Asia/Makassar','indonesia','s'],
   ['kualalumpur','Kuala Lumpur','كوالالمبور',3.1390,101.6869,'Asia/Kuala_Lumpur','malaysia','s'],
   ['singapore','Singapore','سنغافورة',1.3521,103.8198,'Asia/Singapore','singapore','s'],
-  ['tokyo','Tokyo','طوكيو',35.6762,139.6503,'Asia/Tokyo','mwl','s'],
-  ['london','London','لندن',51.5074,-0.1278,'Europe/London','mwl','s'],
-  ['birmingham','Birmingham','برمنغهام',52.4862,-1.8904,'Europe/London','mwl','s'],
-  ['manchester','Manchester','مانشستر',53.4808,-2.2426,'Europe/London','mwl','s'],
-  ['paris','Paris','باريس',48.8566,2.3522,'Europe/Paris','france','s'],
-  ['berlin','Berlin','برلين',52.5200,13.4050,'Europe/Berlin','mwl','s'],
-  ['amsterdam','Amsterdam','أمستردام',52.3676,4.9041,'Europe/Amsterdam','mwl','s'],
-  ['brussels','Brussels','بروكسل',50.8503,4.3517,'Europe/Brussels','mwl','s'],
-  ['madrid','Madrid','مدريد',40.4168,-3.7038,'Europe/Madrid','mwl','s'],
-  ['rome','Rome','روما',41.9028,12.4964,'Europe/Rome','mwl','s'],
-  ['vienna','Vienna','فيينا',48.2082,16.3738,'Europe/Vienna','mwl','s'],
-  ['stockholm','Stockholm','ستوكهولم',59.3293,18.0686,'Europe/Stockholm','mwl','s'],
-  ['oslo','Oslo','أوسلو',59.9139,10.7522,'Europe/Oslo','mwl','s'],
-  ['copenhagen','Copenhagen','كوبنهاغن',55.6761,12.5683,'Europe/Copenhagen','mwl','s'],
-  ['helsinki','Helsinki','هلسنكي',60.1699,24.9384,'Europe/Helsinki','mwl','s'],
-  ['moscow','Moscow','موسكو',55.7558,37.6173,'Europe/Moscow','russia','s'],
-  ['kazan','Kazan','قازان',55.7887,49.1221,'Europe/Moscow','russia','s'],
-  ['sarajevo','Sarajevo','سراييفو',43.8563,18.4131,'Europe/Sarajevo','mwl','s'],
-  ['lisbon','Lisbon','لشبونة',38.7223,-9.1393,'Europe/Lisbon','portugal','m'],
-  ['newyork','New York','نيويورك',40.7128,-74.0060,'America/New_York','isna','s'],
-  ['chicago','Chicago','شيكاغو',41.8781,-87.6298,'America/Chicago','isna','s'],
-  ['houston','Houston','هيوستن',29.7604,-95.3698,'America/Chicago','isna','s'],
-  ['losangeles','Los Angeles','لوس أنجلوس',34.0522,-118.2437,'America/Los_Angeles','isna','s'],
-  ['toronto','Toronto','تورنتو',43.6532,-79.3832,'America/Toronto','isna','s'],
-  ['montreal','Montreal','مونتريال',45.5017,-73.5673,'America/Toronto','isna','s'],
-  ['vancouver','Vancouver','فانكوفر',49.2827,-123.1207,'America/Vancouver','isna','s'],
-  ['saopaulo','São Paulo','ساو باولو',-23.5505,-46.6333,'America/Sao_Paulo','mwl','s'],
-  ['sydney','Sydney','سيدني',-33.8688,151.2093,'Australia/Sydney','mwl','s'],
-  ['melbourne','Melbourne','ملبورن',-37.8136,144.9631,'Australia/Melbourne','mwl','s'],
+  ['tokyo','Tokyo','طوكيو',35.6762,139.6503,'Asia/Tokyo','mwl','g'],
+  ['london','London','لندن',51.5074,-0.1278,'Europe/London','mwl','g'],
+  ['birmingham','Birmingham','برمنغهام',52.4862,-1.8904,'Europe/London','mwl','g'],
+  ['manchester','Manchester','مانشستر',53.4808,-2.2426,'Europe/London','mwl','g'],
+  ['paris','Paris','باريس',48.8566,2.3522,'Europe/Paris','france','g'],
+  ['berlin','Berlin','برلين',52.5200,13.4050,'Europe/Berlin','mwl','g'],
+  ['amsterdam','Amsterdam','أمستردام',52.3676,4.9041,'Europe/Amsterdam','mwl','g'],
+  ['brussels','Brussels','بروكسل',50.8503,4.3517,'Europe/Brussels','mwl','g'],
+  ['madrid','Madrid','مدريد',40.4168,-3.7038,'Europe/Madrid','mwl','g'],
+  ['rome','Rome','روما',41.9028,12.4964,'Europe/Rome','mwl','g'],
+  ['vienna','Vienna','فيينا',48.2082,16.3738,'Europe/Vienna','mwl','g'],
+  ['stockholm','Stockholm','ستوكهولم',59.3293,18.0686,'Europe/Stockholm','mwl','g'],
+  ['oslo','Oslo','أوسلو',59.9139,10.7522,'Europe/Oslo','mwl','g'],
+  ['copenhagen','Copenhagen','كوبنهاغن',55.6761,12.5683,'Europe/Copenhagen','mwl','g'],
+  ['helsinki','Helsinki','هلسنكي',60.1699,24.9384,'Europe/Helsinki','mwl','g'],
+  ['moscow','Moscow','موسكو',55.7558,37.6173,'Europe/Moscow','russia','g'],
+  ['kazan','Kazan','قازان',55.7887,49.1221,'Europe/Moscow','russia','g'],
+  ['sarajevo','Sarajevo','سراييفو',43.8563,18.4131,'Europe/Sarajevo','mwl','g'],
+  ['lisbon','Lisbon','لشبونة',38.7223,-9.1393,'Europe/Lisbon','portugal','g'],
+  ['newyork','New York','نيويورك',40.7128,-74.0060,'America/New_York','isna','g'],
+  ['chicago','Chicago','شيكاغو',41.8781,-87.6298,'America/Chicago','isna','g'],
+  ['houston','Houston','هيوستن',29.7604,-95.3698,'America/Chicago','isna','g'],
+  ['losangeles','Los Angeles','لوس أنجلوس',34.0522,-118.2437,'America/Los_Angeles','isna','g'],
+  ['toronto','Toronto','تورنتو',43.6532,-79.3832,'America/Toronto','isna','g'],
+  ['montreal','Montreal','مونتريال',45.5017,-73.5673,'America/Toronto','isna','g'],
+  ['vancouver','Vancouver','فانكوفر',49.2827,-123.1207,'America/Vancouver','isna','g'],
+  ['saopaulo','São Paulo','ساو باولو',-23.5505,-46.6333,'America/Sao_Paulo','mwl','g'],
+  ['sydney','Sydney','سيدني',-33.8688,151.2093,'Australia/Sydney','mwl','g'],
+  ['melbourne','Melbourne','ملبورن',-37.8136,144.9631,'Australia/Melbourne','mwl','g'],
 ];
 const CITIES = {};
-CITY_ROWS.forEach(([k, en, ar, lat, lng, tz, method, sc]) => { CITIES[k] = { lat, lng, tz, method, madhhab:SCHOOL[sc], ar, en }; });
-// Asr shadow factor: Hanafi = 2x object height, all the others = 1x.
-// Shia schools (Ja'fari, Zaydi, Isma'ili) all use the same Asr as the 1x schools - they differ
-// in Fajr / Maghrib / Isha, which are covered by the Shia calculation methods - so one entry is enough.
+CITY_ROWS.forEach(([k, en, ar, lat, lng, tz, method, sc, asr]) => { CITIES[k] = { lat, lng, tz, method, madhhab:SCHOOL[sc], asr, ar, en }; });
+// What a school changes in the times:
+//   factor:    Asr shadow, Hanafi (Abu Hanifa) = 2x object height, all the others = 1x.
+//   ishaShare: where the preferred part of Isha ends, as a share of the night:
+//              a third for Shafi'i and Maliki, the middle of the night for Hanafi, Hanbali and Ja'fari.
+//   nightEnd:  what that night is measured to. 'fajr' (true dawn): Hanafi, Maliki, Shafi'i (the apparent position) and
+//              Ja'fari (Sistani: "midnight is halfway between sunset and true dawn"). 'sunrise': the Hanbali madhhab's
+//              own texts (Kashshaf al-Qina', Ibn Taymiyya; contemporary Hanbalis such as Ibn Uthaymeen use Fajr) and
+//              'general', the usual sunset-to-sunrise midpoint.
+//   asrPref:   where the preferred part of Asr ends: 'mithlayn' = shadow twice the object (Shafi'i),
+//              'isfirar' = the sun turning yellow (the others).
+// 'general' is the widely published rule set (Asr 1x, preferred until midnight) for people who follow no named school.
 const MADHHABS = {
-  hanafi:  { factor:2, ar:'الحنفي',  en:'Hanafi'  },
-  shafii:  { factor:1, ar:'الشافعي', en:'Shafi\u2019i' },
-  maliki:  { factor:1, ar:'المالكي', en:'Maliki'  },
-  hanbali: { factor:1, ar:'الحنبلي', en:'Hanbali' },
-  jafari:  { factor:1, ar:'الجعفري', en:'Ja\u2019fari (Shia)' },
+  hanafi:  { factor:2, ishaShare:1/2, nightEnd:'fajr',    asrPref:'isfirar',  ar:'الحنفي',  en:'Hanafi'  },
+  shafii:  { factor:1, ishaShare:1/3, nightEnd:'fajr',    asrPref:'mithlayn', ar:'الشافعي', en:'Shafi\u2019i' },
+  maliki:  { factor:1, ishaShare:1/3, nightEnd:'fajr',    asrPref:'isfirar',  ar:'المالكي', en:'Maliki'  },
+  hanbali: { factor:1, ishaShare:1/2, nightEnd:'sunrise', asrPref:'isfirar',  ar:'الحنبلي', en:'Hanbali' },
+  jafari:  { factor:1, ishaShare:1/2, nightEnd:'fajr',    asrPref:'isfirar',  ar:'الجعفري', en:'Ja\u2019fari (Shia)' },
+  general: { factor:1, ishaShare:1/2, nightEnd:'sunrise', asrPref:'isfirar',  ar:'عام (دون مذهب)', en:'General (no school)' },
 };
+const ASR_RULES = ['auto', 'standard', 'hanafi'];   // the Asr setting: by school / region, or forced
+// Ja'fari fiqh: Dhuhr and Asr (and Maghrib and Isha) share a time. The first part belongs to the first prayer alone and
+// the last part to the second, as long as it takes to pray four (or three) rak'ahs. Approximate lengths:
+const FOUR_RAKAAT = 10*MIN, THREE_RAKAAT = 8*MIN;
 // Calculation methods.
 //   fajr:         sun angle below the horizon at Fajr (deg)
 //   isha:         sun angle below the horizon at Isha (deg)   -- or --
@@ -143,7 +159,7 @@ const METHODS = {
   algeria:   { fajr:18,   isha:17,                         ar:'الجزائر',                         en:'Algeria' },
   tunisia:   { fajr:18,   isha:18,                         ar:'تونس',                            en:'Tunisia' },
   singapore: { fajr:20,   isha:18,                         ar:'مجلس الشؤون الإسلامية بسنغافورة',  en:'Majlis Ugama Islam Singapura' },
-  malaysia:  { fajr:20,   isha:18,                         ar:'جاكيم، ماليزيا',                  en:'JAKIM, Malaysia' },
+  malaysia:  { fajr:18,   isha:18,                         ar:'جاكيم، ماليزيا',                  en:'JAKIM, Malaysia' },   // 20 deg until 2019, then 18 deg (MKI, Nov 2019)
   indonesia: { fajr:20,   isha:18,                         ar:'وزارة الشؤون الدينية الإندونيسية (تقريبي)', en:'Kemenag, Indonesia (approx.)' },
   moonsight: { fajr:18,   isha:18,                         ar:'لجنة رؤية الهلال العالمية (تقريبي)', en:'Moonsighting Committee Worldwide (approx.)' },
   jafari:    { fajr:16,   isha:14, maghribAngle:4,         ar:'الجعفري (معهد ليفا، قم)',          en:'Shia Ithna-Ashari (Leva Institute, Qom)' },
@@ -163,13 +179,24 @@ const LANE_OF = { fajr:'in', isha:'mid', dhuhr:'out', asr:'out', maghrib:'out' }
 const I18N = {
   ar: {
     title:'مدار الصلاة', city:'المدينة', timezone:'المنطقة الزمنية (تلقائي)', madhhab:'المذهب', langBtn:'EN',
-    method:'طريقة الحساب', settings:'المدينة والمذهب وطريقة الحساب', editLoc:'تغيير المدينة والمذهب وطريقة الحساب', defaultTag:'افتراضي', defaultFor:'الطريقة الافتراضية لـ', done:'تم',
+    method:'طريقة الحساب', settings:'الموقع والمذهب وطريقة الحساب', editLoc:'تغيير الموقع والمذهب وطريقة الحساب', defaultTag:'افتراضي', defaultFor:'الطريقة الافتراضية لـ', done:'تم',
     names:{fajr:'الفجر',dhuhr:'الظهر',asr:'العصر',maghrib:'المغرب',isha:'العشاء'},
     noPrayer:'لا وقت صلاة',
     preferred:'وقت الاختيار', urgent:'وقت الاضطرار', prayerTime:'وقت الصلاة',
     sub:{
       fajr:'حتى الشروق', dhuhr:'حتى دخول العصر', maghrib:'حتى دخول العشاء',
-      asrUrgent:'اصفرار الشمس', ishaPref:'حتى منتصف الليل', ishaUrgent:'بعد منتصف الليل',
+      asrUrgent:'اصفرار الشمس', asrUrgentMithlayn:'بعد صيرورة الظل مثليه',
+      ishaPref:'حتى منتصف الليل', ishaUrgent:'بعد منتصف الليل',
+      ishaPrefThird:'حتى ثلث الليل', ishaUrgentThird:'بعد ثلث الليل',
+    },
+    validNow:'يجوز أداؤها الآن', stillValid:'ما زال وقتها قائمًا',
+    sharedWith: n => `مشتركة مع ${n}`, shares: (a,b) => `${a} و${b} يشتركان في هذا الوقت`,
+    fq:{
+      btn:'أقوال المذاهب في وقت الصلاة', title: n => n, sub:'أقوال المذاهب في وقت الصلاة',
+      starts:'أوله', ends:'آخره', best:'الأفضل', yours:'مذهبك', jumuah:'صلاة الجمعة',
+      general:'لم تحدد مذهبًا، فيعتمد التطبيق القواعد الأشهر في التقاويم: العصر عند مثل الشيء، والأفضل في العشاء إلى منتصف الليل.',
+      used:'يحسب التطبيق وقت العصر، وحدود وقتي العصر والعشاء المعروضة في البطاقة، على مذهبك. ويبقى الباقي للاطلاع.',
+      disclaimer:'ملخّص لما هو مشهور في كتب المذاهب. وللفتوى الشخصية يُرجع إلى عالم من أهل مذهبك.',
     },
     left:'متبقي', startsIn:'تبدأ بعد', ended:'انتهى الوقت', now:'الآن',
     prefEndsIn:'الاختيار ينتهي بعد', inUrgent:'أنت الآن في وقت الاضطرار',
@@ -178,12 +205,14 @@ const I18N = {
     midnight:'منتصف الليل',
     updTitle:'يتوفر إصدار جديد', updMsg: s => `سيتم تحديث التطبيق تلقائيًا خلال ${s} ثوانٍ…`,
     today:'اليوم', editDate:'تغيير التاريخ', close:'إغلاق', info:'معلومات',
+    full:'ملء الشاشة', fullHint:'تُخفى الأزرار. اضغط في أي مكان للعودة.',
     aboutTitle:'ساعة مرئية لمواقيت الصلاة', by:'إعداد', author:'شعيب فدا', version:'الإصدار',
     dedication:'صدقة جارية عن أبيه', dedName:'محمد مسعود مولوي حامد',
     useGps:'📍 استخدام موقعي الحالي (GPS)', locating:'جارٍ تحديد موقعك…', myLoc:'موقعي', customLoc:'إحداثيات مخصصة',
     jumuah:'الجمعة', allTimes:'مواقيت الصلوات الخمس', dialLabel:'ساعة مواقيت الصلاة',
-    searchCity:'ابحث عن مدينة', noResults:'لا توجد نتائج', refreshLoc:'تحديث موقعي', refreshing:'جارٍ التحديث…',
+    notSet:'لم يُحدَّد بعد', searchCity:'ابحث عن مدينة', noResults:'لا توجد نتائج', refreshLoc:'تحديث موقعي', refreshing:'جارٍ التحديث…',
     enterCoords:'إدخال الإحداثيات', advanced:'خيارات متقدمة',
+    asrRule:'وقت العصر', asrAuto: f => `تلقائي (${f}× الظل)`, asrStd:'مثل الشيء (الجمهور)', asrHanafi:'مثلا الشيء (الحنفي)',
     hlRule:'قاعدة خطوط العرض العليا', hlAuto:'تلقائي (موصى به)', hlSeventh:'سُبع الليل', hlAngle:'حسب الزاوية',
     digits:'الأرقام', digitsArab:'هندية (٠١٢٣)', digitsLatn:'غربية (0123)',
     hlNote: r => `عند هذا الخط من العرض لا تصل الشمس إلى زاوية الفجر أو العشاء (أو تكون الليلة قصيرة جدًا)، لذا قُدِّر الفجر والعشاء بقاعدة «${r}». راجع الجهة الرسمية في بلدك.`,
@@ -219,13 +248,24 @@ const I18N = {
   },
   en: {
     title:'Prayer Orbit', city:'City', timezone:'Time zone (automatic)', madhhab:'School of thought', langBtn:'ع',
-    method:'Calculation method', settings:'City, school & calculation method', editLoc:'Change city, school & calculation method', defaultTag:'default', defaultFor:'Default for', done:'Done',
+    method:'Calculation method', settings:'Location, school & calculation method', editLoc:'Change location, school & calculation method', defaultTag:'default', defaultFor:'Default for', done:'Done',
     names:{fajr:'Fajr',dhuhr:'Dhuhr',asr:'Asr',maghrib:'Maghrib',isha:'Isha'},
     noPrayer:'No prayer now',
     preferred:'Preferred', urgent:'Urgent', prayerTime:'Prayer time',
     sub:{
       fajr:'Until sunrise', dhuhr:'Until Asr', maghrib:'Until Isha',
-      asrUrgent:'Sun turns yellow', ishaPref:'Until midnight', ishaUrgent:'After midnight',
+      asrUrgent:'Sun turns yellow', asrUrgentMithlayn:'Shadow twice the object',
+      ishaPref:'Until midnight', ishaUrgent:'After midnight',
+      ishaPrefThird:'Until a third of the night', ishaUrgentThird:'After a third of the night',
+    },
+    validNow:'Valid to pray now', stillValid:'Still valid',
+    sharedWith: n => `Shared with ${n}`, shares: (a,b) => `${a} and ${b} share this time`,
+    fq:{
+      btn:'What the schools say about this prayer\u2019s time', title: n => n, sub:'Positions of the schools of thought',
+      starts:'Starts', ends:'Ends', best:'Preferred', yours:'Your school', jumuah:'Jumu\u2019ah',
+      general:'No school is selected, so the app uses the most widely published timetable rules: Asr at one shadow, and Isha preferred until midnight.',
+      used:'The app uses your school for the start of Asr and for the limits shown on the card for Asr and Isha. The rest is for reference.',
+      disclaimer:'A summary of what is commonly stated in the schools\u2019 texts. For a personal ruling, ask a qualified scholar of your school.',
     },
     left:'left', startsIn:'Starts in', ended:'Time has ended', now:'Now',
     prefEndsIn:'Preferred time ends in', inUrgent:'You are in the urgent time',
@@ -234,12 +274,14 @@ const I18N = {
     midnight:'Midnight',
     updTitle:'A new version is available', updMsg: s => `The app will refresh automatically in ${s} second${s===1?'':'s'}…`,
     today:'Today', editDate:'Change date', close:'Close', info:'About',
+    full:'Full screen', fullHint:'Hides the buttons. Tap anywhere to go back.',
     aboutTitle:'Visual clock for prayer times', by:'Created by', author:'Shoaib Feda', version:'Version',
     dedication:'Ongoing charity on behalf of his father', dedName:'Mohammad Masood Mawlawi Hamid',
     useGps:'📍 Use my GPS location', locating:'Finding your location…', myLoc:'My location', customLoc:'Custom coordinates',
     jumuah:'Jumu\u2019ah', allTimes:'All five prayer times', dialLabel:'Prayer times clock',
-    searchCity:'Search for a city', noResults:'No results', refreshLoc:'Refresh my location', refreshing:'Refreshing…',
+    notSet:'Not set yet', searchCity:'Search for a city', noResults:'No results', refreshLoc:'Refresh my location', refreshing:'Refreshing…',
     enterCoords:'Enter coordinates', advanced:'Advanced options',
+    asrRule:'Asr time', asrAuto: f => `Automatic (${f}\u00d7 shadow)`, asrStd:'Shadow once the object (most schools)', asrHanafi:'Shadow twice the object (Hanafi)',
     hlRule:'High-latitude rule', hlAuto:'Automatic (recommended)', hlSeventh:'One-seventh of the night', hlAngle:'Angle-based',
     digits:'Numerals', digitsArab:'Arabic-Indic (٠١٢٣)', digitsLatn:'Western (0123)',
     hlNote: r => `At this latitude the sun doesn\u2019t get far enough below the horizon for Fajr / Isha (or the night is very short), so they are estimated with the \u201c${r}\u201d rule. Check your local authority.`,
@@ -274,6 +316,26 @@ const I18N = {
     badLat:'Latitude must be a number between -90 and 90', badLng:'Longitude must be a number between -180 and 180', badTz:'Unknown time zone, e.g. Asia/Riyadh',
   },
 };
+
+// The two parts of Asr's and Isha's time, named the way each school names them. 'general' keeps the plain words
+// (I18N: preferred / urgent). Hanafi has no time of necessity: after the preferred time it is makruh. Shafi'i: the time of
+// choice, then the permissible time. Maliki and Hanbali: the time of choice, then the time of necessity (Ja'fari: idtirar).
+const TERMS = (() => {
+  const choice = { ar:'وقت الاختيار', en:'Time of choice' };
+  const mk = (late, inLate, lateEn, inLateEn, lateAr) => ({
+    ar:{ pref:choice.ar, late:lateAr || late, ends:'يخرج وقت الاختيار بعد', inLate },
+    en:{ pref:choice.en, late:lateEn, ends:'Time of choice ends in', inLate:inLateEn },
+  });
+  const necessity = mk('وقت الضرورة', 'أنت الآن في وقت الضرورة', 'Time of necessity', 'You are in the time of necessity');
+  return {
+    hanafi:  { ar:{ pref:'بلا كراهة', late:'مكروه', ends:'ينتهي وقت عدم الكراهة بعد', inLate:'أنت الآن في وقت الكراهة' },
+               en:{ pref:'Without karaha', late:'Makruh', ends:'Time without karaha ends in', inLate:'You are in the makruh time' } },
+    shafii:  mk('وقت الجواز', 'خرج وقت الاختيار، والصلاة جائزة', 'Permissible (jawaz)', 'The time of choice has passed; still permissible'),
+    maliki:  necessity,
+    hanbali: necessity,
+    jafari:  mk('وقت الاضطرار', 'أنت الآن في وقت الاضطرار', 'Time of necessity', 'You are in the time of necessity'),
+  };
+})();
 
 /* =====================================================================
    Astronomy (no API, pure math)
@@ -316,10 +378,16 @@ const hlPortion = (rule, angle) => rule === 'seventh' ? 1/7 : angle/60;
 // y, m (0-based), d are the calendar date in the city's time zone.
 // Times are absolute instants built from UTC, so they don't depend on the zone's offset
 // (which can change on a daylight-saving day).
+// Asr shadow factor: the user's Asr setting, else the place's own rule (Turkey), else the school's.
+const asrFactor = (city, madhhab) =>
+  state.asr === 'hanafi' ? 2 : state.asr === 'standard' ? 1 : (city.asr || MADHHABS[madhhab].factor);
+
 function dayTimes(city, madhhab, method, y, m, d){
   const M = METHODS[method];
+  const jafari = madhhab === 'jafari';
   const base = Date.UTC(y,m,d);                              // UTC midnight of that calendar date
-  const jd   = Date.UTC(y,m,d,12)/864e5 + 2440587.5;
+  // the sun's position at local solar noon (not UTC noon), so far-east / far-west cities are not off by a minute
+  const jd   = Date.UTC(y,m,d,12)/864e5 + 2440587.5 - city.lng/360;
   const { decl, eqt } = sunPosition(jd);
   const transit = 12 - city.lng/15 - eqt;                    // hours after `base` (UTC)
   const cosHA = (alt, lat) => (sin(alt) - sin(lat)*sin(decl)) / (cos(lat)*cos(decl));
@@ -336,7 +404,11 @@ function dayTimes(city, madhhab, method, y, m, d){
     const c = cosHA(alt, lat);
     return Math.abs(c) > 1 ? NaN : deg(Math.acos(c))/15;
   };
-  const at = h => Math.round((base + h*H)/MIN)*MIN;          // round to the minute
+  // Round to the minute on the safe side: a prayer (or a fast broken) before its time is not valid, and a prayer
+  // after the sun has risen is not a Fajr. So a time that STARTS is rounded up and a time that ENDS is rounded down.
+  const up   = h => Math.ceil((base + h*H)/MIN - 1e-6)*MIN;
+  const down = h => Math.floor((base + h*H)/MIN + 1e-6)*MIN;
+  const near = h => Math.round((base + h*H)/MIN)*MIN;       // the night's length is measured without any bias
 
   const sunriseH = transit - ha(SUN_HORIZON), sunsetH = transit + ha(SUN_HORIZON);
   const nightH   = sunriseH + 24 - sunsetH;                  // sunset -> next sunrise
@@ -345,13 +417,19 @@ function dayTimes(city, madhhab, method, y, m, d){
   // was picked by hand; otherwise only the "never more than half the night" sanity limit applies
   const strict   = Math.abs(city.lat) > HL_LAT || state.hl !== 'auto';
 
-  const asrAlt = deg(Math.atan(1/(MADHHABS[madhhab].factor + tan(Math.abs(lat - decl)))));
-  const sunset  = at(sunsetH);
+  const factor = asrFactor(city, madhhab);
+  const shadowAlt = f => deg(Math.atan(1/(f + tan(Math.abs(lat - decl)))));   // sun altitude when the shadow = f x object + noon shadow
   const maghribH = M.maghribAngle != null && !isNaN(ha(-M.maghribAngle)) ? transit + ha(-M.maghribAngle) : sunsetH;
-  const maghrib = at(maghribH);
-  const asr = at(transit + ha(asrAlt));
-  let asrUrgent = at(transit + ha(ASR_URGENT_ALT));
-  asrUrgent = Math.min(Math.max(asrUrgent, asr + 10*MIN), sunset - 5*MIN);
+  const maghrib = up(maghribH);
+  const asr = up(transit + ha(shadowAlt(factor)));
+  // Asr lasts until Maghrib begins. For Ja'fari that is the disappearance of the eastern redness (4 deg), about 20
+  // minutes after the geometric sunset, so the two must meet: otherwise Asr would "end" while it is still its time.
+  const asrEnd = (jafari || M.maghribAngle == null) ? maghrib : down(sunsetH);
+  // the end of Asr's preferred part: the sun turning yellow, or (Shafi'i) the shadow reaching twice the object
+  const mithlayn = MADHHABS[madhhab].asrPref === 'mithlayn' && factor < 2;
+  let asrUrgent = down(transit + ha(mithlayn ? shadowAlt(2) : ASR_URGENT_ALT));
+  if (isNaN(asrUrgent)) asrUrgent = asrEnd - 30*MIN;
+  asrUrgent = Math.min(Math.max(asrUrgent, asr + 10*MIN), asrEnd - 5*MIN);
 
   // Fajr: the angle time, or when it doesn't exist / is too far from sunrise, a share of the night before sunrise
   let fajrH = transit - ha(-M.fajr);
@@ -363,21 +441,26 @@ function dayTimes(city, madhhab, method, y, m, d){
   let isha;
   if (M.ishaMin != null){
     const gap = (M.ishaMinRamadan && isRamadan(y,m,d)) ? M.ishaMinRamadan : M.ishaMin;
-    isha = Math.min(maghrib + gap*MIN, at(sunsetH + nightH/2));   // never past the middle of a (very short) night
+    isha = Math.min(maghrib + gap*MIN, up(sunsetH + nightH/2));   // never past the middle of a (very short) night
   } else {
     let ishaH = transit + ha(-M.isha);
     const ishaMax = nightH * hlPortion(rule, M.isha);
     if (isNaN(ishaH) || ishaH - sunsetH > (strict ? ishaMax : nightH/2)){
       ishaH = sunsetH + ishaMax; info.hl = rule;
     }
-    isha = Math.max(at(ishaH), maghrib + MIN);
+    isha = Math.max(up(ishaH), maghrib + MIN);
   }
 
   return {
-    fajr:    at(fajrH),
-    sunrise: at(sunriseH),
-    dhuhr:   at(transit + 1/60),
-    asr, asrUrgent, sunset, maghrib, isha, info,
+    fajr:    up(fajrH),
+    sunrise: down(sunriseH),
+    dhuhr:   up(transit + 1/60),
+    asr, asrUrgent, asrEnd, maghrib, isha, info,
+    // the night, for its middle and its third: from sunset (for Ja'fari the disappearance of the eastern redness) to
+    // the next true dawn or sunrise, as the school measures it
+    night:   near(jafari && !isNaN(maghribH) ? maghribH : sunsetH),
+    fajrN:   near(fajrH),
+    sunriseN: near(sunriseH),
   };
 }
 
@@ -399,15 +482,29 @@ function buildCycle(now, cityKey, madhhab, method, date){
   const n = new Date(Date.UTC(y,m,d+1));
   const a = dayTimes(city, madhhab, method, y, m, d);
   const b = dayTimes(city, madhhab, method, n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate());
-  const midnight = Math.round(((a.sunset + b.sunrise)/2)/MIN)*MIN;  // mid of sunset -> sunrise
-  // keep the preferred part of Isha non-empty even if a high-latitude rule puts Isha at/after midnight
-  const ishaUrgent = Math.min(Math.max(midnight, a.isha + 10*MIN), Math.max(b.fajr - 10*MIN, a.isha + 10*MIN));
+  // The night is measured to the next true dawn or to sunrise, as the school does (see MADHHABS). The school also decides
+  // which part of it Isha's preferred time covers: a third or the middle.
+  const nightEnd = MADHHABS[madhhab].nightEnd === 'fajr' ? b.fajrN : b.sunriseN;
+  const limit = Math.round((a.night + (nightEnd - a.night)*MADHHABS[madhhab].ishaShare)/MIN)*MIN;
+  const midnight = Math.round((a.night + (nightEnd - a.night)/2)/MIN)*MIN;
+  // keep the preferred part of Isha non-empty even if a high-latitude rule puts Isha at/after that limit
+  const ishaUrgent = Math.min(Math.max(limit, a.isha + 10*MIN), Math.max(b.fajr - 10*MIN, a.isha + 10*MIN));
+  // Ja'fari: Dhuhr / Asr and Maghrib / Isha share a time. Asr is valid once Dhuhr's four rak'ahs can be prayed and Dhuhr
+  // until Asr's last four before sunset; Isha is valid after Maghrib's three and Maghrib until midnight (less Isha's four).
+  const jafari = madhhab === 'jafari';
+  const shared = {
+    asrFrom:     jafari ? Math.min(a.asr,  a.dhuhr + FOUR_RAKAAT)   : null,
+    dhuhrUntil:  jafari ? a.asrEnd - FOUR_RAKAAT                    : null,
+    ishaFrom:    jafari ? Math.min(a.isha, a.maghrib + THREE_RAKAAT) : null,
+    maghribUntil: jafari ? midnight - FOUR_RAKAAT                    : null,
+  };
   return {
     fajr:    { start:a.fajr,    end:a.sunrise },
-    dhuhr:   { start:a.dhuhr,   end:a.asr },
-    asr:     { start:a.asr,     end:a.sunset, urgent:a.asrUrgent },
-    maghrib: { start:a.maghrib, end:a.isha },
-    isha:    { start:a.isha,    end:b.fajr,    urgent:ishaUrgent },
+    dhuhr:   { start:a.dhuhr,   end:a.asr,     until:shared.dhuhrUntil },
+    // Ja'fari fiqh has no "sun turns yellow" boundary inside Asr's time: it simply lasts until Maghrib begins
+    asr:     { start:a.asr,     end:a.asrEnd,  urgent:jafari ? null : a.asrUrgent, from:shared.asrFrom },
+    maghrib: { start:a.maghrib, end:a.isha,    until:shared.maghribUntil },
+    isha:    { start:a.isha,    end:b.fajr,    urgent:ishaUrgent, from:shared.ishaFrom },
     end: b.fajr,
     friday: new Date(Date.UTC(y,m,d)).getUTCDay() === 5,
     hl: a.info.hl || b.info.hl,                    // rule used for Fajr / Isha, or null
@@ -507,25 +604,28 @@ function guessMethod(lat, lng, tz){
   const c = nearestCity(lat, lng);
   return c ? c.method : 'mwl';
 }
-// Default school by region (same idea as the method). Hanafi (2x Asr shadow) where timetables use it: South Asia,
-// Afghanistan and Central Asia. Elsewhere the standard 1x shadow, which is what the Arab world, Turkey (Diyanet)
-// and South-East Asia publish.
+// Default school by region (same idea as the method): where one clearly dominates. Hanafi (2x Asr shadow) where timetables
+// use it: South Asia, Afghanistan and Central Asia. Elsewhere 'general': the standard 1x Asr, which is what the Arab
+// world, Turkey (Diyanet, via TZ_ASR) and South-East Asia publish, without claiming a school for the user.
 const TZ_SCHOOLS = {
   'Asia/Karachi':'hanafi', 'Asia/Kolkata':'hanafi', 'Asia/Calcutta':'hanafi', 'Asia/Dhaka':'hanafi', 'Asia/Kabul':'hanafi',
+  'Europe/Istanbul':'hanafi', 'Asia/Istanbul':'hanafi',
   'Asia/Tashkent':'hanafi', 'Asia/Samarkand':'hanafi', 'Asia/Dushanbe':'hanafi', 'Asia/Bishkek':'hanafi', 'Asia/Ashgabat':'hanafi',
   'Asia/Tehran':'jafari', 'Asia/Riyadh':'hanbali', 'Asia/Qatar':'hanbali', 'Asia/Kuwait':'maliki',
   'Africa/Casablanca':'maliki', 'Africa/Algiers':'maliki', 'Africa/Tunis':'maliki', 'Africa/Tripoli':'maliki', 'Africa/Nouakchott':'maliki',
 };
+const TZ_ASR = ['Europe/Istanbul', 'Asia/Istanbul'];     // Hanafi, but the official (Diyanet) Asr is the 1x one
 function guessMadhhab(lat, lng, tz){
   const hit = tzHit(TZ_SCHOOLS, tz);
   if (hit) return TZ_SCHOOLS[hit];
   const c = nearestCity(lat, lng);
-  return c ? c.madhhab : 'shafii';
+  return c ? c.madhhab : 'general';
 }
 function setCustomPlace(lat, lng, tz, kind){
   const nm = kind === 'manual' ? I18N.ar.customLoc : I18N.ar.myLoc, ne = kind === 'manual' ? I18N.en.customLoc : I18N.en.myLoc;
   const co = ` \u2066(${lat.toFixed(2)}\u00b0, ${lng.toFixed(2)}\u00b0)\u2069`;
-  CITIES.gps = { lat, lng, tz, kind, method:guessMethod(lat, lng, tz), madhhab:guessMadhhab(lat, lng, tz), ar:nm + co, en:ne + co };
+  CITIES.gps = { lat, lng, tz, kind, method:guessMethod(lat, lng, tz), madhhab:guessMadhhab(lat, lng, tz),
+    asr: TZ_ASR.includes(tz) ? 1 : undefined, ar:nm + co, en:ne + co };
 }
 
 // Where the settings come from: a link (?city=&method=&madhhab=&lat=&lng=&tz=) wins over this browser's storage,
@@ -549,6 +649,7 @@ const state = {
   madhhab:  has(MADHHABS, src.madhhab) ? src.madhhab : CITIES[cityKey].madhhab,
   method:   has(METHODS, src.method) ? src.method : CITIES[cityKey].method,
   hl:       ['auto', ...HL_RULES].includes(params.get('hl')) ? params.get('hl') : ['auto', ...HL_RULES].includes(saved.hl) ? saved.hl : 'auto',
+  asr:      ASR_RULES.includes(params.get('asr')) ? params.get('asr') : ASR_RULES.includes(saved.asr) ? saved.asr : 'auto',
   digits:   ['arab','latn'].includes(params.get('digits')) ? params.get('digits') : ['arab','latn'].includes(saved.digits) ? saved.digits : null,   // null = by region
   // chosen day {y,m,d}; null = today (live). Never saved: every page load starts on today.
   date: (m => m ? { y:+m[1], m:+m[2]-1, d:+m[3] } : null)(/^(\d{4})-(\d{2})-(\d{2})$/.exec(testParam('date') || '')),
@@ -556,11 +657,15 @@ const state = {
   cycle: null,
   minuteKey: -1,
 };
+// The last real city picked: where "City" mode returns to when leaving "My location". `uiMode` is which of the two
+// the settings dialog shows (a choice between a listed city and a GPS / typed-in place).
+let lastCity = has(CITIES, saved.lastCity) && saved.lastCity !== 'gps' ? saved.lastCity : state.city !== 'gps' ? state.city : startCity();
+let uiMode = state.city === 'gps' ? 'loc' : 'city';
 // Remember the setup in this browser and in the address bar (history.replaceState: no new history entries).
 function syncUrl(){
   try{
     const u = new URL(location.href), q = u.searchParams;
-    ['city','method','madhhab','lat','lng','tz','kind','lang','hl','digits'].forEach(k => q.delete(k));
+    ['city','method','madhhab','lat','lng','tz','kind','lang','hl','asr','digits'].forEach(k => q.delete(k));
     q.set('city', state.city); q.set('method', state.method); q.set('madhhab', state.madhhab);
     if (state.city === 'gps' && CITIES.gps){
       const g = CITIES.gps;
@@ -569,6 +674,7 @@ function syncUrl(){
     }
     q.set('lang', state.lang);
     if (state.hl !== 'auto') q.set('hl', state.hl);
+    if (state.asr !== 'auto') q.set('asr', state.asr);
     if (state.digits) q.set('digits', state.digits);
     history.replaceState(history.state, '', u.pathname + '?' + q.toString() + u.hash);
   }catch(e){}
@@ -576,8 +682,8 @@ function syncUrl(){
 const save = () => {
   try {
     const g = CITIES.gps;
-    localStorage.setItem('prayer-clock', JSON.stringify({ v:2, lang:state.lang, city:state.city, madhhab:state.madhhab, method:state.method,
-      hl:state.hl, digits:state.digits, custom: g ? { lat:g.lat, lng:g.lng, tz:g.tz, kind:g.kind } : undefined }));
+    localStorage.setItem('prayer-clock', JSON.stringify({ v:2, lang:state.lang, city:state.city, lastCity, madhhab:state.madhhab, method:state.method,
+      hl:state.hl, asr:state.asr, digits:state.digits, custom: g ? { lat:g.lat, lng:g.lng, tz:g.tz, kind:g.kind } : undefined }));
   } catch(e){}
   syncUrl();
 };
@@ -773,17 +879,37 @@ function currentSel(){ const now = nowMs(); return state.sel || currentPrayer(no
 const pname = p => (p === 'dhuhr' && state.cycle && state.cycle.friday) ? T().jumuah : T().names[p];
 
 function renderCard(now){
-  const t = T(), p = currentSel(), { start, end, urgent } = state.cycle[p];
+  const t = T(), p = currentSel(), { start, end, urgent, from, until } = state.cycle[p];
   const cur = currentPrayer(now), pn = pname(p);
+  const school = MADHHABS[state.madhhab];
+  const tm = TERMS[state.madhhab] ? TERMS[state.madhhab][state.lang]
+    : { pref:t.preferred, late:t.urgent, ends:t.prefEndsIn, inLate:t.inUrgent };       // the school's own words
+
+  // Ja'fari: Dhuhr / Asr and Maghrib / Isha share a time. `from` = valid before its own preferred time, `until` = still
+  // valid after it (null for every other school and for Fajr).
+  const pair = (p === 'dhuhr' || p === 'asr') ? ['dhuhr', 'asr'] : ['maghrib', 'isha'];
+  const partner = pair[0] === p ? pair[1] : pair[0];
+  const sharedMsg = `<span class="ok">${t.shares(pname(pair[0]), pname(pair[1]))}</span>`;
+  const early = from != null && now >= from && now < start;
+  const late  = until != null && now >= end && now < until;
+  const hurryMsg = left => left <= HURRY_MS ? `<span class="warn">${t.hurry(fmtDur(left))}</span>` : '';
 
   // status
   let big, cap = '';
   const preview = !!state.date;
   const active = !preview && now >= start && now < end;
   if (preview) big = '';
+  else if (early){
+    big = t.validNow;
+    cap = sharedMsg;
+  }
   else if (now < start){
     big = `${t.startsIn} ${fmtDur(start-now)}`;
     cap = `<span>${t.notYet(pn)}</span>`;
+  }
+  else if (late){
+    big = `${t.left} ${fmtDur(until-now)}`;
+    cap = hurryMsg(until-now) || sharedMsg;
   }
   else if (now >= end){
     big = t.ended;
@@ -792,9 +918,9 @@ function renderCard(now){
   else {
     big = `${t.left} ${fmtDur(end-now)}`;
     // the last line is a dedicated message slot: info, or a warning in the last 30 minutes
-    const hurry = end - now <= HURRY_MS ? `<span class="warn">${t.hurry(fmtDur(end-now))}</span>` : '';
-    if (urgent && now < urgent) cap = `<span>${t.prefEndsIn} <b>${fmtDur(urgent-now)}</b></span>`;
-    else if (urgent)            cap = hurry || `<span class="warn">${t.inUrgent}</span>`;
+    const hurry = hurryMsg(end-now);
+    if (urgent && now < urgent) cap = `<span>${tm.ends} <b>${fmtDur(urgent-now)}</b></span>`;
+    else if (urgent)            cap = hurry || `<span class="warn">${tm.inLate}</span>`;
     else                        cap = hurry || `<span class="ok">${t.onTime}</span>`;
   }
 
@@ -806,10 +932,17 @@ function renderCard(now){
       <div class="rv">${fmtTime(from)}<span class="arrow">${state.lang==='ar'?'←':'→'}</span>${fmtTime(to)}</div>
     </div>`;
   let rows;
-  if (p === 'asr'){
-    rows = row(t.preferred,'',start,urgent,false) + row(t.urgent,t.sub.asrUrgent,urgent,end,true);
+  if (p === 'asr' && urgent){
+    // Shafi'i: the preferred part ends when the shadow is twice the object; the others: when the sun turns yellow
+    const mithlayn = school.asrPref === 'mithlayn' && asrFactor(CITIES[state.city], state.madhhab) < 2;
+    rows = row(tm.pref,'',start,urgent,false) + row(tm.late,mithlayn ? t.sub.asrUrgentMithlayn : t.sub.asrUrgent,urgent,end,true);
   } else if (p === 'isha'){
-    rows = row(t.preferred,t.sub.ishaPref,start,urgent,false) + row(t.urgent,t.sub.ishaUrgent,urgent,end,true);
+    // a third of the night for Shafi'i and Maliki, the middle of the night for the others
+    const third = school.ishaShare < .5;
+    rows = row(tm.pref,third ? t.sub.ishaPrefThird : t.sub.ishaPref,start,urgent,false)
+         + row(tm.late,third ? t.sub.ishaUrgentThird : t.sub.ishaUrgent,urgent,end,true);
+  } else if (until != null && until > end){
+    rows = row(t.prayerTime,t.sub[p],start,end,false) + row(t.stillValid,t.sharedWith(pname(partner)),end,until,true);
   } else {
     // an invisible second row keeps the card (and so the clock above it) the same height as Asr / Isha
     rows = row(t.prayerTime,t.sub[p],start,end,false)
@@ -824,9 +957,13 @@ function renderCard(now){
     : `<div class="seg" style="flex:1"></div>`;
 
   $('#card').style.setProperty('--c', COLORS[p]);
+  // the card is rebuilt every minute: keep keyboard focus on the info button if it had it
+  const refocus = !!(document.activeElement && document.activeElement.closest && document.activeElement.closest('#card .cinfo'));
+  const infoBtn = `<button type="button" class="cinfo" data-p="${p}" aria-haspopup="dialog" aria-label="${t.fq.btn}" title="${t.fq.btn}">`
+    + `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r=".6" fill="currentColor"/></svg></button>`;
   $('#card').innerHTML = `
     <div class="ctop">
-      <div class="cname"><span class="dot"></span>${pn}</div>
+      <div class="cname"><span class="dot"></span>${pn}${infoBtn}</div>
       <div class="status">${big}</div>
     </div>
     <div class="rows">${rows}</div>
@@ -835,6 +972,7 @@ function renderCard(now){
       ${active?`<div class="thumb" style="inset-inline-start:${(prog*100).toFixed(2)}%"></div>`:''}
     </div>
     <div class="cap">${cap}</div>`;
+  if (refocus){ const b = $('#card .cinfo'); if (b) b.focus({ preventScroll:true }); }
   return cur;
 }
 
@@ -1018,7 +1156,7 @@ function renderLocation(rebuildMethods){
   $('#locText').textContent = loc;
   $('#locText').title = loc;
   $('#madhhab').value = state.madhhab;
-  $('#mCity').value = state.city;
+  $('#mCity').value = state.city === 'gps' ? lastCity : state.city;
   $('#mTz').innerHTML = `<bdi dir="ltr">${tzLabel()}</bdi>`;
   if (rebuildMethods){
     $('#mMethod').innerHTML = Object.entries(METHODS).map(([k,v]) =>
@@ -1026,25 +1164,33 @@ function renderLocation(rebuildMethods){
   }
   $('#mMethod').value = state.method;
   $('#mHl').value = state.hl;
+  // "automatic" names the shadow it currently means (by school, or the place's own rule)
+  $('#mAsr').querySelector('option[value="auto"]').textContent = t.asrAuto(num(city.asr || MADHHABS[state.madhhab].factor));
+  $('#mAsr').value = state.asr;
   $('#mDigits').value = arabDigits() ? 'arab' : 'latn';
   $('#mDigits').closest('.pick').hidden = state.lang !== 'ar';      // the numerals only matter in Arabic
   $('#sHint').innerHTML = `${t.defaultFor} ${city[L]}: <b>${METHODS[def][L]}</b> \u00b7 <b>${MADHHABS[city.madhhab][L]}</b>`;
   const busy = geo.locating;
   $('#sRefresh').textContent = busy ? t.refreshing : CITIES.gps ? t.refreshLoc : t.useGpsShort;
   $('#sRefresh').disabled = busy;
+  // City / My location: only the controls of the chosen one are shown
+  const isLoc = uiMode === 'loc';
+  $('#modeCity').setAttribute('aria-checked', String(!isLoc));
+  $('#modeLoc').setAttribute('aria-checked', String(isLoc));
+  $('#paneCity').hidden = isLoc;
+  $('#paneLoc').hidden = !isLoc;
+  $('#mPlace').innerHTML = busy ? t.locating : CITIES.gps ? `<bdi>${CITIES.gps[L]}</bdi>` : t.notSet;
 }
 
-// City dropdown: the GPS action first, then "My location" (once set), then the cities sorted by name
-// in the current language (Arabic alphabet order in Arabic, A-Z in English).
+// City dropdown: the cities sorted by name in the current language (Arabic alphabet order in Arabic, A-Z in English).
+// "My location" is not in the list: it has its own mode.
 function renderCityOptions(){
   const L = state.lang;
   const cities = Object.entries(CITIES).filter(([k]) => k !== 'gps')
     .sort((a, b) => a[1][L].localeCompare(b[1][L], L));
-  if (CITIES.gps) cities.unshift(['gps', CITIES.gps]);
-  $('#mCity').innerHTML = `<option value="${GPS_ACTION}">${T().useGps}</option>`
-    + cities.map(([k,v]) => `<option value="${k}">${v[L]}</option>`).join('');
-  $('#mCity').value = state.city;
-  $('#lblMCity').textContent = geo.locating ? T().locating : T().city;
+  $('#mCity').innerHTML = cities.map(([k,v]) => `<option value="${k}">${v[L]}</option>`).join('');
+  $('#mCity').value = state.city === 'gps' ? lastCity : state.city;
+  $('#lblMCity').textContent = T().city;
 }
 
 // City search: matches the English or Arabic name, ignoring case, accents and Arabic diacritics
@@ -1086,6 +1232,10 @@ function applyLang(){
   $('#mDisclaimer').innerHTML = $('#sDisclaimer').innerHTML = `<b>${t.disclaimer}</b> ${t.hijriNote}`;
   $('#mPrivacy').textContent = $('#sPrivacy').textContent = t.privacy;
   $('#mClose').setAttribute('aria-label', t.close);
+  $('#mFullT').textContent = t.full;
+  $('#fullBtn').setAttribute('aria-label', t.full);
+  $('#fullBtn').title = t.full;
+  $('#mFullH').textContent = t.fullHint;
   $('#lblMadhhab').textContent = t.madhhab;
   $('#sTitle').textContent = t.settings;
   $('#locBtn').setAttribute('aria-label', t.editLoc);
@@ -1095,12 +1245,18 @@ function applyLang(){
   $('#lblTz').textContent = t.timezone;
   $('#lblMMethod').textContent = t.method;
   $('#lblSearch').textContent = t.searchCity;
+  $('#modeCity').textContent = t.city;
+  $('#modeLoc').textContent = t.myLoc;
+  $('#lblPlace').textContent = t.myLoc;
+  $('#modes').setAttribute('aria-label', t.settings);
   $('#sManual').textContent = t.enterCoords;
   $('#sAdv').textContent = t.advanced;
   $('#lblHl').textContent = t.hlRule;
+  $('#lblAsr').textContent = t.asrRule;
   $('#lblDigits').textContent = t.digits;
   $('#mHl').innerHTML = [['auto',t.hlAuto],['seventh',t.hlSeventh],['angle',t.hlAngle]]
     .map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
+  $('#mAsr').innerHTML = `<option value="auto"></option><option value="standard">${t.asrStd}</option><option value="hanafi">${t.asrHanafi}</option>`;
   $('#mDigits').innerHTML = `<option value="arab">${t.digitsArab}</option><option value="latn">${t.digitsLatn}</option>`;
   renderCityOptions();
   renderLocation(true);
@@ -1141,10 +1297,56 @@ function closeDlg(d){
   else { d.removeAttribute('open'); $('#app').inert = false; d.dispatchEvent(new Event('close')); }
 }
 const anyDlg = () => !!document.querySelector('dialog[open]');
-[$('#modal'), $('#settings'), $('#iosDlg')].forEach(d => {
+[$('#modal'), $('#settings'), $('#iosDlg'), $('#fqDlg')].forEach(d => {
   d.addEventListener('click', e => { if (e.target === d) closeDlg(d); });                       // click on the backdrop
   d.addEventListener('close', () => { const o = openers.get(d); if (o && o.focus && o.isConnected) o.focus(); });
   if (!d.showModal) d.addEventListener('keydown', e => { if (e.key === 'Escape') closeDlg(d); });
+});
+
+// ---- what the schools say about a prayer's time (the (i) button on the details card) ----
+const fqDlg = $('#fqDlg');
+const SCHOOL_ORDER = ['hanafi', 'shafii', 'maliki', 'hanbali', 'jafari'];
+const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+function openFiqh(p, trigger){
+  const data = self.FIQH && self.FIQH[p];
+  if (!data) return;
+  const t = T(), L = state.lang, mine = state.madhhab;
+  const order = SCHOOL_ORDER.includes(mine) ? [mine, ...SCHOOL_ORDER.filter(k => k !== mine)] : SCHOOL_ORDER;   // your school first
+  fqDlg.style.setProperty('--c', COLORS[p]);
+  fqDlg.style.setProperty('--ink', INK[p]);
+  $('#fqTitle').innerHTML = `<span class="dot"></span>${esc(pname(p))}`;
+  $('#fqSub').textContent = t.fq.sub;
+  const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.4.9-4.6 4.5 1.1 6.3L12 17.3l-5.7 3 1.1-6.3L2.8 9.5l6.4-.9z" fill="currentColor"/></svg>';
+  $('#fqList').innerHTML = order.map(k => {
+    const s = data.schools[k], you = k === mine;
+    return `<article class="fqs${you ? ' mine' : ''}">
+      <div class="fqh"><h3>${esc(MADHHABS[k][L])}</h3>${you ? `<span class="fqtag">${t.fq.yours}</span>` : ''}</div>
+      <dl>
+        <div class="fqr"><dt>${t.fq.starts}</dt><dd>${esc(s.s[L])}</dd></div>
+        <div class="fqr"><dt>${t.fq.ends}</dt><dd>${esc(s.e[L])}</dd></div>
+        <div class="fqr best"><dt>${STAR}${t.fq.best}</dt><dd>${esc(s.b[L])}</dd></div>
+      </dl></article>`;
+  }).join('');
+  const ex = $('#fqExtra');
+  ex.hidden = !data.extra;
+  if (data.extra) ex.innerHTML = `<b>${esc(data.extra.title[L])}</b>${esc(data.extra.text[L])}`;
+  $('#fqNote').textContent = mine === 'general' ? t.fq.general : t.fq.used;
+  $('#fqDisc').textContent = t.fq.disclaimer;
+  $('#fqDone').textContent = t.done;
+  $('#fqClose').setAttribute('aria-label', t.close);
+  openDlg(fqDlg, trigger);
+  $('#fqSheet').scrollTop = 0;
+}
+$('#card').addEventListener('click', e => {
+  const b = e.target.closest('.cinfo');
+  if (b) openFiqh(b.dataset.p, b);
+});
+$('#fqClose').addEventListener('click', () => closeDlg(fqDlg));
+$('#fqDone').addEventListener('click', () => closeDlg(fqDlg));
+// the card is rebuilt every minute, so the button that opened the dialog may be gone: land on the new one
+fqDlg.addEventListener('close', () => {
+  const o = openers.get(fqDlg), b = $('#card .cinfo');
+  if (b && !(o && o.isConnected)) b.focus({ preventScroll:true });
 });
 
 // ---- info dialog ----
@@ -1160,9 +1362,88 @@ const openInfo = () => {
 $('#info').addEventListener('click', openInfo);
 $('#mClose').addEventListener('click', () => closeDlg(modal));
 
+// ---- page scale: tablets, big monitors and wall displays get the same layout, scaled up to fill the screen ----
+// (app.css multiplies the layout by --z). Never below 1, so phones and laptops are untouched. The reference sizes are
+// the smallest screens that still look right unscaled: 1100x720 for the two-column landscape layout, 540x760 for one column.
+// In the two-column layout the screen is always split 50/50 between the clock and the text (app.css). The clock takes the
+// largest square that fits its half; the text is scaled up (--k) to fill its half, but never taller than the screen.
+// Both views (normal and full screen) use the same numbers, so they look identical.
+const root = document.documentElement;
+const clampN = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+function fitScale(){
+  const w = innerWidth, h = innerHeight;
+  const land = w >= 700 && w >= h;
+  const z = clampN(land ? Math.min(w / 1100, h / 720) : Math.min(w / 540, h / 760), 1, 4);
+  root.style.setProperty('--z', String(Math.round(z * 100) / 100));
+  if (land){                                           // keep these numbers in step with the landscape block of app.css
+    const W = w / z, H = h / z;
+    const half = (Math.min(W, 1500) - 56 - 36) / 2;    // one column: the app's width minus its side padding and the gap, halved
+    // text scale: fill the width of its half (the text is about 420px wide at 1x), but stay within the height (about 430px tall at 1x, with its gap)
+    const k = Math.min(clampN(half / 420, 0.8, 1.6), (H - 28) / 430);
+    root.style.setProperty('--k', String(Math.round(Math.max(0.8, k) * 100) / 100));
+  }
+}
+fitScale();
+addEventListener('resize', fitScale);
+document.addEventListener('fullscreenchange', fitScale);
+document.addEventListener('webkitfullscreenchange', fitScale);
+
+// ---- full screen (button in the About dialog) ----
+// Hides the buttons (app.css: html.kiosk), asks the browser for real full screen where it can (iPhone can't: there the
+// page just loses its buttons), and keeps the screen awake. A click or tap anywhere (or Esc) undoes it all and is not
+// passed on, so it never presses a prayer by accident.
+const kiosk = (() => {
+  let real = false, lock = null, idle = 0;
+  const on = () => root.classList.contains('kiosk');
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  async function keepAwake(){
+    try {
+      if (!on() || lock || !navigator.wakeLock) return;
+      const l = await navigator.wakeLock.request('screen');
+      if (!on()) { l.release().catch(() => {}); return; }
+      lock = l; l.addEventListener('release', () => { if (lock === l) lock = null; });
+    } catch(_) { /* not allowed (e.g. low battery): the screen may sleep, nothing else changes */ }
+  }
+  function enter(){
+    closeDlg(modal);
+    root.classList.add('kiosk');
+    const req = root.requestFullscreen || root.webkitRequestFullscreen;
+    if (req) {
+      real = true;
+      try { const p = req.call(root); if (p && p.catch) p.catch(() => { real = false; }); } catch(_) { real = false; }
+    }
+    keepAwake();
+  }
+  function exit(){
+    if (!on()) return;
+    root.classList.remove('kiosk', 'moved');
+    const out = document.exitFullscreen || document.webkitExitFullscreen;
+    if (real && fsEl() && out) { try { const p = out.call(document); if (p && p.catch) p.catch(() => {}); } catch(_) {} }
+    real = false;
+    if (lock) { lock.release().catch(() => {}); lock = null; }
+  }
+  document.addEventListener('click', e => { if (on()) { e.preventDefault(); e.stopPropagation(); exit(); } }, true);
+  document.addEventListener('keydown', e => { if (on() && e.key === 'Escape') exit(); });
+  const left = () => { if (real && !fsEl()) exit(); };                       // Esc / F11 / the browser's own way out
+  document.addEventListener('fullscreenchange', left);
+  document.addEventListener('webkitfullscreenchange', left);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) keepAwake(); });
+  document.addEventListener('mousemove', () => {                             // show the mouse arrow for a moment
+    if (!on()) return;
+    root.classList.add('moved'); clearTimeout(idle);
+    idle = setTimeout(() => root.classList.remove('moved'), 2500);
+  });
+  return { enter, on };
+})();
+$('#mFull').addEventListener('click', kiosk.enter);
+$('#fullBtn').addEventListener('click', kiosk.enter);
+// like the install button: not offered inside the installed app (it already opens in its own window)
+$('#fullBtn').hidden = navigator.standalone === true
+  || ['standalone', 'minimal-ui', 'window-controls-overlay'].some(m => matchMedia(`(display-mode: ${m})`).matches);
+
 // ---- city + calculation method dialog ----
 const settings = $('#settings');
-const openSettings = () => { renderLocation(false); openDlg(settings, $('#locBtn')); };
+const openSettings = () => { uiMode = state.city === 'gps' ? 'loc' : 'city'; renderLocation(false); openDlg(settings, $('#locBtn')); };
 $('#locBtn').addEventListener('click', openSettings);
 $('#sClose').addEventListener('click', () => closeDlg(settings));
 $('#sDone').addEventListener('click', () => closeDlg(settings));
@@ -1172,18 +1453,26 @@ function chooseCity(key){
   geo.token++; setLocating(false);       // picking a city cancels a pending GPS lookup
   hideGpsError();
   state.city = key;
+  if (key !== 'gps') lastCity = key;
   state.method = CITIES[key].method;
   state.madhhab = CITIES[key].madhhab;
   applyTimezone();                       // before renderLocation, which shows the zone
   save(); renderLocation(true); recompute();
 }
-$('#mCity').addEventListener('change', e => {
-  if (e.target.value === GPS_ACTION){    // "Use my GPS location": the selection only changes once we have a position
-    e.target.value = state.city;
-    requestGps();
-    return;
-  }
-  chooseCity(e.target.value);
+$('#mCity').addEventListener('change', e => chooseCity(e.target.value));
+// City / My location switch. Going to "My location" uses the saved place, or asks for the GPS position when there is none.
+$('#modeCity').addEventListener('click', () => {
+  if (uiMode === 'city') return;
+  uiMode = 'city';
+  geo.token++; setLocating(false);       // leaving "My location" cancels a pending GPS lookup
+  if (state.city === 'gps') chooseCity(lastCity); else renderLocation(false);
+});
+$('#modeLoc').addEventListener('click', () => {
+  if (uiMode === 'loc') return;
+  uiMode = 'loc';
+  if (CITIES.gps){ chooseCity('gps'); return; }
+  renderLocation(false);
+  requestGps();
 });
 $('#cSearch').addEventListener('input', searchCities);
 $('#cSearch').addEventListener('keydown', e => {
@@ -1202,13 +1491,11 @@ $('#sManual').addEventListener('click', () => { closeDlg(settings); showGpsError
    GPS location. It never throws and never changes the current city unless a position is found.
    Every failure replaces the clock + details card with an explanation and a way forward.
    ===================================================================== */
-const GPS_ACTION = '__gps';
 const geo = { token:0, locating:false, kind:null, perm:null };
 const errBox = $('#err');
 
 function setLocating(on){
   geo.locating = on;
-  $('#lblMCity').textContent = on ? T().locating : T().city;
 }
 
 // Applies a new "My location" and makes it the active place.
@@ -1218,7 +1505,7 @@ function useCustomPlace(lat, lng, tz, kind){
   const g = CITIES.gps;
   // refreshing the same region keeps the method / school the user picked; a new region gets its own defaults
   if (!(refresh && prev.method === g.method && prev.madhhab === g.madhhab)){ state.method = g.method; state.madhhab = g.madhhab; }
-  state.city = 'gps';
+  state.city = 'gps'; uiMode = 'loc';
   applyTimezone();
   save();
   renderCityOptions();
@@ -1366,6 +1653,7 @@ $('#mMethod').addEventListener('change', e => {
   save(); renderLocation(false); recompute();
 });
 $('#mHl').addEventListener('change', e => { state.hl = e.target.value; save(); recompute(); });
+$('#mAsr').addEventListener('change', e => { state.asr = e.target.value; save(); renderLocation(false); recompute(); });
 $('#mDigits').addEventListener('change', e => { state.digits = e.target.value; save(); applyLang(); recompute(); });
 
 $('#madhhab').addEventListener('change', e => { state.madhhab = e.target.value; save(); renderLocation(false); recompute(); });
@@ -1441,7 +1729,7 @@ document.addEventListener('keydown', e => {
   const reset = () => { ptr.classList.add('snap'); setPull(0); t = null; };
 
   document.addEventListener('touchstart', e => {
-    if (busy || e.touches.length !== 1 || !atTop() || anyDlg()) { t = null; return; }
+    if (busy || e.touches.length !== 1 || !atTop() || anyDlg() || kiosk.on()) { t = null; return; }
     if (e.target.closest && e.target.closest('input, select, textarea, .results')) { t = null; return; }
     ptr.classList.remove('snap');
     t = { x:e.touches[0].clientX, y:e.touches[0].clientY, on:false };

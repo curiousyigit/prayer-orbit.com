@@ -18,7 +18,7 @@ const ROOT = new URL('./', self.location).pathname;       // e.g. "/"
 const SHELL = new URL('./', self.location).href;          // the cached page: scope root, not /index.html
 
 // App files that must always be fresh when the network is fast enough.
-const APP_FILES = ['app.js', 'app.css', 'version.js', 'manifest.webmanifest', 'manifest.en.webmanifest'];
+const APP_FILES = ['app.js', 'fiqh.js', 'app.css', 'version.js', 'manifest.webmanifest', 'manifest.en.webmanifest'];
 const PRECACHE = [
   './',
   ...APP_FILES.map(f => './' + f),
